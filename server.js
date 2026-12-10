@@ -64,7 +64,8 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
-  '.json': 'application/json'
+  '.json': 'application/json',
+  '.wasm': 'application/wasm'
 }
 
 function serveStatic(req, res) {
@@ -73,7 +74,10 @@ function serveStatic(req, res) {
   const ext = path.extname(filePath)
 
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' })
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Length': fs.statSync(filePath).size
+    })
     fs.createReadStream(filePath).pipe(res)
     return true
   }
