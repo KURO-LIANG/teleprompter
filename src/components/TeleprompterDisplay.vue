@@ -36,6 +36,10 @@
         <span class="debug-label">已读 / 总字</span>
         <span class="debug-value">{{ scrollReadIndex }} / {{ tokens.length }}</span>
       </div>
+      <div v-if="voiceDebugInfo" class="debug-row">
+        <span class="debug-label">语音跟随</span>
+        <span class="debug-value voice-debug-value">{{ voiceDebugText }}</span>
+      </div>
     </div>
   </div>
 </template>
@@ -55,7 +59,8 @@ const props = defineProps({
   readIndex: { type: Number, default: 0 },
   highlightStyle: { type: String, default: 'green' },
   voiceTargetIndex: { type: Number, default: -1 },
-  voiceActive: { type: Boolean, default: false }
+  voiceActive: { type: Boolean, default: false },
+  voiceDebugInfo: { type: Object, default: null }
 })
 
 const emit = defineEmits(['positionSettled'])
@@ -76,6 +81,15 @@ const layoutVersion = ref(0)
 
 const effectiveReadIndex = computed(() => {
   return Math.max(scrollReadIndex.value, props.readIndex || 0)
+})
+
+// 调试面板语音行文案：识别文本截尾（partial 为累积文本，尾部即最新）+ matched 下标
+const voiceDebugText = computed(() => {
+  const info = props.voiceDebugInfo
+  if (!info) return ''
+  const t = info.text || ''
+  const shown = t.length > 32 ? '…' + t.slice(-32) : (t || '（无识别文本）')
+  return shown + ' · matched ' + info.matchedIndex
 })
 
 const scrollH = computed(() => {
@@ -478,6 +492,13 @@ defineExpose({ resetScroll, scrollReadIndex })
 
 .debug-value.error {
   color: #f87171;
+}
+
+.debug-value.voice-debug-value {
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .diag-panel {

@@ -72,6 +72,23 @@
       </div>
 
       <div class="control-group">
+        <div class="label-row">
+          <label class="control-label">语音跟随</label>
+          <label class="toggle-item">
+            <input
+              type="checkbox"
+              :checked="voicePhase !== 'off'"
+              @click.prevent="$emit('toggleVoiceFollow')"
+            />
+            <span>启用</span>
+          </label>
+        </div>
+        <div class="voice-status" :class="{ active: voicePhase === 'listening', ready: voicePhase === 'ready', error: voicePhase === 'error' }">
+          {{ voiceStatusText }}
+        </div>
+      </div>
+
+      <div class="control-group">
         <label class="control-label">高亮样式</label>
         <div class="style-selector">
           <label class="style-option" :class="{ active: highlightStyle === 'green' }">
@@ -126,7 +143,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import ScriptList from './ScriptList.vue'
 import ScriptModal from './ScriptModal.vue'
 
@@ -144,10 +161,29 @@ const props = defineProps({
   activeScriptId: { type: String, default: null },
   modalVisible: { type: Boolean, default: false },
   editingScript: { type: Object, default: null },
-  highlightStyle: { type: String, default: 'green' }
+  highlightStyle: { type: String, default: 'green' },
+  voicePhase: { type: String, default: 'off' },
+  voiceProgress: { type: Number, default: 0 },
+  voiceError: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom'])
+const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow'])
+
+// 语音跟随状态文案（R6：未启用 / 加载中 x% / 监听中 / 错误原因 + 重试提示）
+const voiceStatusText = computed(() => {
+  switch (props.voicePhase) {
+    case 'loading':
+      return `加载中 ${Math.round(props.voiceProgress)}%（再次点击可取消）`
+    case 'ready':
+      return '已就绪，进入提词自动开始监听'
+    case 'listening':
+      return '监听中'
+    case 'error':
+      return `${props.voiceError || '语音跟随出错'} · 点击开关重试`
+    default:
+      return '未启用'
+  }
+})
 
 const copied = ref(false)
 const joinCode = ref('')
@@ -319,6 +355,25 @@ function doJoin() {
   height: 18px;
   accent-color: #4a9eff;
   cursor: pointer;
+}
+
+.voice-status {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #888;
+  word-break: break-all;
+}
+
+.voice-status.ready {
+  color: #4a9eff;
+}
+
+.voice-status.active {
+  color: #4ade80;
+}
+
+.voice-status.error {
+  color: #f87171;
 }
 
 .control-actions {
