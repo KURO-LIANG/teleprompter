@@ -12,7 +12,7 @@
     @wheel.stop.prevent="onWheel"
   >
     <div ref="contentRef" class="teleprompter-content" :style="{ transform: 'translateY(-' + scrollOffset + 'px)' }">
-      <div class="teleprompter-text">
+      <div ref="textRef" class="teleprompter-text">
         <template v-for="(token, i) in tokens" :key="i">
           <br v-if="token.br" />
           <span v-else :class="tokenClass(i)">{{ token.text }}</span>
@@ -53,11 +53,16 @@ const props = defineProps({
   countdown: { type: Number, default: 0 },
   tokens: { type: Array, default: () => [] },
   readIndex: { type: Number, default: 0 },
-  highlightStyle: { type: String, default: 'green' }
+  highlightStyle: { type: String, default: 'green' },
+  voiceTargetIndex: { type: Number, default: -1 },
+  voiceActive: { type: Boolean, default: false }
 })
+
+const emit = defineEmits(['positionSettled'])
 
 const containerRef = ref(null)
 const contentRef = ref(null)
+const textRef = ref(null)
 let animationId = null
 
 const countdownActive = computed(() => props.countdown > 0)
@@ -111,7 +116,20 @@ function animate(timestamp) {
   }
 
   if (props.isPlaying && !isUserInteracting.value) {
-    scrollOffset.value = Math.min(scrollOffset.value + props.speed * 0.1, maxOffset.value)
+    if (props.voiceActive) {
+      // 语音跟随：跳过时间推进，向识别目标位置平滑追赶；差 < 1px 贴齐即停走
+      const target = voiceTargetOffset()
+      if (target != null) {
+        const diff = target - scrollOffset.value
+        if (Math.abs(diff) < 1) {
+          scrollOffset.value = target
+        } else {
+          scrollOffset.value = Math.max(0, Math.min(scrollOffset.value + diff * 0.15, maxOffset.value))
+        }
+      }
+    } else {
+      scrollOffset.value = Math.min(scrollOffset.value + props.speed * 0.1, maxOffset.value)
+    }
   }
 
   frameCount.value++
@@ -130,6 +148,75 @@ function updateScrollReadIndex() {
   const pct = Math.min(scrollOffset.value / max, 1)
   scrollPercent.value = Math.round(pct * 100)
   scrollReadIndex.value = Math.floor(pct * props.tokens.length)
+}
+
+// ── 语音跟随：token 垂直定位测量 ──
+// tokenTopCache[i] = token i 相对 .teleprompter-content 顶部（含 40vh 顶部
+// padding）的布局距离。v-for 中 <br>/<span> 各渲染一个元素，textRef.children
+// 下标与 tokens 下标一一对应。缓存随 text/fontSize/resize 失效，按需重建。
+let tokenTopCache = null
+
+function invalidateTokenTops() {
+  tokenTopCache = null
+}
+
+function ensureTokenTops() {
+  if (tokenTopCache) return tokenTopCache
+  const contentEl = contentRef.value
+  const textEl = textRef.value
+  if (!contentEl || !textEl) return null
+  const children = textEl.children
+  const count = children.length
+  if (count === 0) {
+    tokenTopCache = []
+    return tokenTopCache
+  }
+  // span.offsetTop 相对其 offsetParent：content 因 will-change:transform 通常
+  // 就是 offsetParent（该值不含顶部 padding）；否则由更外层 relative 容器承担
+  // （该值含 padding）。统一换算为「相对 content 顶部」：后者减去 content
+  // 自身在 offsetParent 坐标系下的偏移，两种情况结果一致。
+  const contentShift = contentEl.offsetTop
+  const arr = new Array(count)
+  for (let i = 0; i < count; i++) {
+    const el = children[i]
+    arr[i] = el.offsetParent === contentEl ? el.offsetTop : el.offsetTop - contentShift
+  }
+  tokenTopCache = arr
+  return arr
+}
+
+function tokenOffsetTop(i) {
+  const cache = ensureTokenTops()
+  if (!cache || i < 0) return null
+  if (i >= cache.length) return cache.length ? cache[cache.length - 1] : null
+  return cache[i]
+}
+
+// 语音目标滚动偏移：token 顶对齐 reading-line（top:33%），夹在可滚范围内
+function voiceTargetOffset() {
+  const top = tokenOffsetTop(props.voiceTargetIndex)
+  if (top == null) return null
+  return Math.max(0, Math.min(top - clientH.value * 0.33, maxOffset.value))
+}
+
+// 反查：当前 reading-line 位置对应的 token 下标（缓存单调不减，二分查找）
+function readIndexAtLine() {
+  const cache = ensureTokenTops()
+  if (!cache || cache.length === 0) return -1
+  const linePos = scrollOffset.value + clientH.value * 0.33
+  let lo = 0
+  let hi = cache.length - 1
+  let ans = -1
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (cache[mid] <= linePos) {
+      ans = mid
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  return ans
 }
 
 function onPointerDown(e) {
@@ -151,6 +238,8 @@ function onPointerMove(e) {
 function onPointerUp() {
   isUserInteracting.value = false
   isDragging = false
+  // 手动交互结束，上报 reading-line 位置的 token 下标（App 对齐 matcher baseline）
+  emit('positionSettled', readIndexAtLine())
 }
 
 function onWheel(e) {
@@ -159,6 +248,7 @@ function onWheel(e) {
   clearTimeout(interactionTimer)
   interactionTimer = setTimeout(() => {
     isUserInteracting.value = false
+    emit('positionSettled', readIndexAtLine())
   }, 200)
 }
 
@@ -191,6 +281,15 @@ function resetScroll() {
 
 watch(() => props.text, () => {
   resetScroll()
+  invalidateTokenTops()
+})
+
+watch(() => props.fontSize, () => {
+  invalidateTokenTops()
+})
+
+watch(layoutVersion, () => {
+  invalidateTokenTops()
 })
 
 watch(() => props.isPlaying, (playing) => {
