@@ -51,6 +51,7 @@ export function useVoiceFollow() {
   // partial 为累积文本：toks = tokenizeRecText(partial)，只对 slice(consumed) 做前向匹配；
   // 成功则 baseline = r.newIndex、consumed += r.consumedRecTokens，null 则两者均不动（只前进，AC9）
   function handlePartial(text) {
+    console.log('[语音跟随] 识别到:', JSON.stringify(text))
     if (!tokens.length || phase.value !== 'listening') return
     lastRecognized.value = text
     const toks = tokenizeRecText(text)
@@ -61,6 +62,7 @@ export function useVoiceFollow() {
     baseline = r.newIndex
     consumed += r.consumedRecTokens
     matchedIndex.value = baseline
+    console.log('[语音跟随] 匹配 → 第', baseline, '字 · score', r.score.toFixed(2))
   }
 
   function enterError(message) {
