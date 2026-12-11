@@ -75,10 +75,11 @@
         <div class="label-row">
           <label class="control-label">语音跟随</label>
           <label class="toggle-item">
+            <!-- Vue 3.5 下 checkbox + @click.prevent 会导致 :checked 补丁不渲染勾选，改用 @change（原生翻转先行，phase 补丁随后对齐） -->
             <input
               type="checkbox"
               :checked="voicePhase !== 'off'"
-              @click.prevent="$emit('toggleVoiceFollow')"
+              @change="$emit('toggleVoiceFollow')"
             />
             <span>启用</span>
           </label>
