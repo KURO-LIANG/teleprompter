@@ -19,6 +19,8 @@
         :voicePhase="voiceFollow.phase.value"
         :voiceProgress="voiceFollow.progress.value"
         :voiceError="voiceFollow.errorMessage.value"
+        :voiceEngine="voiceFollow.engineMode.value"
+        @setVoiceFollowEngine="voiceFollow.setEngineMode"
         @toggleVoiceFollow="voiceFollow.toggle()"
         @update:fontSize="fontSize = $event"
         @update:speed="speed = $event"
@@ -235,10 +237,12 @@ const voiceReadIndex = computed(() => {
 // 调试面板语音行：phase off 时为 null（Display 完全不渲染，零影响）
 const voiceDebugInfo = computed(() => {
   if (voiceFollow.phase.value === 'off') return null
+  const isLocal = voiceFollow.engineMode.value === 'local'
   return {
+    engine: voiceFollow.engineMode.value,
     text: voiceFollow.lastRecognized.value,
     matchedIndex: voiceFollow.matchedIndex.value,
-    micLevel: voiceFollow.micLevel.value.toFixed(2)
+    micLevel: isLocal && voiceFollow.micLevel.value != null ? voiceFollow.micLevel.value.toFixed(2) : null
   }
 })
 

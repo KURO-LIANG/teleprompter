@@ -1,34 +1,50 @@
 import { ref, computed, watch } from 'vue'
 import { useAsrEngine } from './useAsrEngine.js'
 import { useAudioCapture } from './useAudioCapture.js'
+import { useSpeechRecognition } from './useSpeechRecognition.js'
 import { tokenizeRecText, matchForward } from '../utils/scriptMatcher.js'
 
 const STORAGE_KEY = 'teleprompter.voiceFollow'
+const ENGINE_KEY = 'teleprompter.voiceFollowEngine'
 
 // 编排层状态机（design.md §2）：
-//   off ──toggle(用户手势)──▶ loading ──模型+wasm就绪──▶ ready ──进入提词──▶ listening
+//   off ──toggle(用户手势)──▶ loading ──就绪──▶ ready ──进入提词──▶ listening
 //   loading/ready/listening ──引擎或采集出错──▶ error（App 据 voiceActive=false 回退时间滚动，AC5）
 //   endPrompting：listening ──▶ ready；toggle：off ▶ 启动 / error ▶ 复位重试 / 其余 ▶ off
-// 开关持久化 localStorage（R3：不进 WS sync 消息）
+// 开关与引擎选择持久化 localStorage（R3：不进 WS sync 消息）
+//
+// 双引擎：
+//   local     sherpa-onnx WASM 本地离线识别（WebAudio 采集链路 + Worker）
+//   webspeech 浏览器原生 Web Speech API（Chrome/Edge 自带，麦克风由浏览器内部
+//             调优，无自定义 WebAudio 链路；Chrome 需可达 Google，Edge 走
+//             微软服务国内可用）。两引擎共用同一套尾部锚定匹配与滚动管线。
 export function useVoiceFollow() {
-  const engine = useAsrEngine()
+  const localEngine = useAsrEngine()
   const capture = useAudioCapture()
+  const webspeech = useSpeechRecognition('zh-CN')
 
   const enabled = ref(false)
   try {
     enabled.value = localStorage.getItem(STORAGE_KEY) === '1'
   } catch (e) { /* 隐私模式等 localStorage 不可用，保持默认关闭 */ }
 
+  const engineMode = ref('local') // 'local' | 'webspeech'
+  try {
+    const saved = localStorage.getItem(ENGINE_KEY)
+    if (saved === 'webspeech' || saved === 'local') engineMode.value = saved
+  } catch (e) { /* 忽略 */ }
+
   const phase = ref('off') // off | loading | ready | listening | error
   const errorMessage = ref('')
   const matchedIndex = ref(-1)
   const lastRecognized = ref('')
-  // 最近一块 PCM 的 RMS（调试面板"音量"用：0 = 麦克风没声，>0 = 声音已进链路）
-  const micLevel = ref(0)
+  // 最近一块 PCM 的 RMS（调试面板"音量"用：0 = 麦克风没声，>0 = 声音已进链路；
+  // webspeech 引擎拿不到 PCM，恒为 null → 调试面板不显示音量）
+  const micLevel = ref(null)
   // 是否处于提词模式（beginPrompting/endPrompting 维护，驱动 ready 自动开始监听）
   const prompting = ref(false)
 
-  const progress = computed(() => engine.progress.value)
+  const progress = computed(() => (engineMode.value === 'local' ? localEngine.progress.value : 100))
 
   // matcher 游标：baseline = 稿件 token 下标（只前进）
   // 注：不用"已消费前缀"游标——zipformer 的 partial 会回改前缀（如 今天三→今天天），
@@ -40,6 +56,12 @@ export function useVoiceFollow() {
     try {
       localStorage.setItem(STORAGE_KEY, enabled.value ? '1' : '0')
     } catch (e) { /* 忽略持久化失败 */ }
+  }
+
+  function persistEngine() {
+    try {
+      localStorage.setItem(ENGINE_KEY, engineMode.value)
+    } catch (e) { /* 忽略 */ }
   }
 
   function resetCursors() {
@@ -54,7 +76,8 @@ export function useVoiceFollow() {
   // 否则保持不动，下一条 partial 重试。
   const MATCH_TAIL_TOKENS = 8
 
-  function handlePartial(text) {
+  function handleRecognized(text) {
+    if (!text) return
     console.log('[语音跟随] 识别到:', JSON.stringify(text))
     if (!tokens.length || phase.value !== 'listening') return
     lastRecognized.value = text
@@ -72,13 +95,25 @@ export function useVoiceFollow() {
     errorMessage.value = message || '语音跟随出错'
   }
 
-  // ── 启动链：capture.start（须在用户手势调用栈内发起）→ engine.init → ready ──
+  // ── 启动链：local = capture.start（须在用户手势调用栈内）→ engine.init → ready ──
+  //            webspeech = recognition.start()（浏览器内部管理麦克风）→ listening
   async function startUp() {
     enabled.value = true
     persistEnabled()
     errorMessage.value = ''
     lastRecognized.value = ''
     resetCursors()
+
+    if (engineMode.value === 'webspeech') {
+      if (!webspeech.isSupported.value) {
+        enterError('当前浏览器不支持 Web Speech 识别（请用 Chrome/Edge）')
+        return
+      }
+      phase.value = 'ready'
+      webspeech.start()
+      return
+    }
+
     phase.value = 'loading'
     try {
       await capture.start()
@@ -86,21 +121,25 @@ export function useVoiceFollow() {
       enterError(capture.errorMessage.value || '麦克风不可用')
       return
     }
-    if (engine.state.value === 'ready') {
+    if (localEngine.state.value === 'ready') {
       // 模型上次已加载完成（engine 复用），无需再 init，直接就绪
       phase.value = 'ready'
-      if (prompting.value) engine.start()
+      if (prompting.value) localEngine.start()
       return
     }
-    engine.init()
+    localEngine.init()
   }
 
   function shutdown() {
     enabled.value = false
     persistEnabled()
     phase.value = 'off'
-    engine.stop()
-    capture.stop()
+    if (engineMode.value === 'webspeech') {
+      webspeech.stop()
+    } else {
+      localEngine.stop()
+      capture.stop()
+    }
     resetCursors()
     lastRecognized.value = ''
     errorMessage.value = ''
@@ -112,23 +151,41 @@ export function useVoiceFollow() {
       startUp()
     } else if (phase.value === 'error') {
       shutdown()
-      engine.destroy() // 错误态 worker 可能已崩溃，销毁后重建再重试
+      if (engineMode.value === 'local') localEngine.destroy() // 错误态 worker 可能已崩溃，销毁后重建再重试
       startUp()
     } else {
       shutdown()
     }
   }
 
+  // 运行中切换引擎：先停当前，再按新模式重启（若此前是开启状态）
+  function setEngineMode(mode) {
+    if (mode !== 'local' && mode !== 'webspeech') return
+    if (mode === engineMode.value) return
+    const wasOn = enabled.value && phase.value !== 'off'
+    const wasPrompting = prompting.value
+    if (phase.value !== 'off') shutdown()
+    engineMode.value = mode
+    persistEngine()
+    if (wasOn) {
+      startUp().then(() => {
+        if (wasPrompting && phase.value === 'ready' && engineMode.value === 'local') localEngine.start()
+        if (wasPrompting && phase.value === 'ready' && engineMode.value === 'webspeech') webspeech.start()
+      })
+    }
+  }
+
   // 进入提词联动：ready → 开始监听；error → 重试入口；off+enabled → 完整启动；
-  // loading 时不动作，加载完成后由 engine.state watcher 自动 start
+  // loading 时不动作，加载完成后由引擎状态 watcher 自动 start
   function beginPrompting() {
     prompting.value = true
     if (!enabled.value) return
     if (phase.value === 'ready') {
-      engine.start()
+      if (engineMode.value === 'webspeech') webspeech.start()
+      else localEngine.start()
     } else if (phase.value === 'error') {
       shutdown()
-      engine.destroy()
+      if (engineMode.value === 'local') localEngine.destroy()
       startUp()
     } else if (phase.value === 'off') {
       startUp()
@@ -139,7 +196,8 @@ export function useVoiceFollow() {
   function endPrompting() {
     prompting.value = false
     if (phase.value === 'listening') {
-      engine.stop()
+      if (engineMode.value === 'webspeech') webspeech.stop()
+      else localEngine.stop()
     }
   }
 
@@ -159,26 +217,27 @@ export function useVoiceFollow() {
     resetCursors()
   }
 
-  engine.onPartial(handlePartial)
+  // ── local 引擎接线 ──
+  localEngine.onPartial(handleRecognized)
   // 音频数据链路：采集 100ms PCM 块 → 引擎（feedPcm 内部校验 listening 态，未监听时安全丢弃）
   capture.onPcm((data) => {
+    if (engineMode.value !== 'local') return
     // 先算电平再喂引擎：feedPcm 会 transfer buffer，之后 data 即 detached（length=0）
     let sum = 0
     for (let i = 0; i < data.length; i++) sum += data[i] * data[i]
     micLevel.value = data.length ? Math.sqrt(sum / data.length) : 0
-    engine.feedPcm(data)
+    localEngine.feedPcm(data)
   })
 
-  // 引擎状态 → phase 映射；就绪且处于提词模式时自动开始监听
-  watch(engine.state, (s) => {
-    if (phase.value === 'off') return
+  watch(localEngine.state, (s) => {
+    if (engineMode.value !== 'local' || phase.value === 'off') return
     if (s === 'error') {
-      enterError(engine.errorMessage.value || '语音识别引擎出错')
+      enterError(localEngine.errorMessage.value || '语音识别引擎出错')
       return
     }
     if (s === 'ready') {
       phase.value = 'ready'
-      if (prompting.value) engine.start()
+      if (prompting.value) localEngine.start()
     } else if (s === 'listening') {
       phase.value = 'listening'
     } else if (s === 'loading') {
@@ -186,16 +245,35 @@ export function useVoiceFollow() {
     }
   })
 
-  // 采集错误（权限拒绝/设备占用等）→ error 态
   watch(capture.status, (st) => {
-    if (phase.value === 'off') return
+    if (engineMode.value !== 'local' || phase.value === 'off') return
     if (st === 'error') {
       enterError(capture.errorMessage.value || '麦克风不可用')
     }
   })
 
+  // ── webspeech 引擎接线 ──
+  // cumulative(finals) + interim 拼接为完整累积文本，与 local 的 partial 同语义
+  watch([webspeech.lastResult, webspeech.interimResult], () => {
+    if (engineMode.value !== 'webspeech') return
+    const combined = (webspeech.lastResult.value || '') + (webspeech.interimResult.value || '')
+    handleRecognized(combined)
+  })
+
+  watch(webspeech.isListening, (lis) => {
+    if (engineMode.value !== 'webspeech' || phase.value === 'off' || phase.value === 'error') return
+    phase.value = lis ? 'listening' : 'ready'
+  })
+
+  watch(webspeech.errorMessage, (m) => {
+    if (engineMode.value !== 'webspeech' || !m || phase.value === 'off') return
+    enterError(m)
+  })
+
   return {
     enabled,
+    engineMode,
+    setEngineMode,
     phase,
     progress,
     errorMessage,

@@ -246,6 +246,9 @@ function handlePcm(data) {
   if (!(data instanceof Float32Array) || data.length === 0) return
 
   pcmCount++
+  var chunkRms = 0
+  for (var ri = 0; ri < data.length; ri++) chunkRms += data[ri] * data[ri]
+  chunkRms = data.length ? Math.sqrt(chunkRms / data.length) : 0
   var heartbeat = pcmCount % 100 === 0 // 每 ~10s 一条心跳，页面控制台可见
 
   if (!stream) {
@@ -277,7 +280,7 @@ function handlePcm(data) {
   }
 
   if (heartbeat) {
-    postMessage({ type: 'diag', info: '心跳: 已收 ' + pcmCount + ' 块 PCM, 累计异常 ' + decodeErrs + ', 当前文本长 ' + text.length })
+    postMessage({ type: 'diag', info: '心跳: 已收 ' + pcmCount + ' 块 PCM, 累计异常 ' + decodeErrs + ', 最近电平 ' + chunkRms.toFixed(3) + ', 当前文本长 ' + text.length })
   }
   // 端点检测：静音超限则先冲掉当前文本再重置流，避免上下文无限增长
   if (recognizer.isEndpoint(stream)) {

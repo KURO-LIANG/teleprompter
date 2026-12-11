@@ -84,6 +84,17 @@
             <span>启用</span>
           </label>
         </div>
+        <div class="voice-engine-row">
+          <select
+            class="voice-engine-select"
+            :value="voiceEngine"
+            :disabled="voicePhase === 'loading'"
+            @change="$emit('setVoiceFollowEngine', $event.target.value)"
+          >
+            <option value="webspeech">浏览器识别（推荐，需联网）</option>
+            <option value="local">本地离线识别（47MB 模型）</option>
+          </select>
+        </div>
         <div class="voice-status" :class="{ active: voicePhase === 'listening', ready: voicePhase === 'ready', error: voicePhase === 'error' }">
           {{ voiceStatusText }}
         </div>
@@ -165,10 +176,11 @@ const props = defineProps({
   highlightStyle: { type: String, default: 'green' },
   voicePhase: { type: String, default: 'off' },
   voiceProgress: { type: Number, default: 0 },
-  voiceError: { type: String, default: '' }
+  voiceError: { type: String, default: '' },
+  voiceEngine: { type: String, default: 'webspeech' }
 })
 
-const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow'])
+const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow', 'setVoiceFollowEngine'])
 
 // 语音跟随状态文案（R6：未启用 / 加载中 x% / 监听中 / 错误原因 + 重试提示）
 const voiceStatusText = computed(() => {
@@ -356,6 +368,31 @@ function doJoin() {
   height: 18px;
   accent-color: #4a9eff;
   cursor: pointer;
+}
+
+.voice-engine-row {
+  margin-top: 8px;
+}
+
+.voice-engine-select {
+  width: 100%;
+  padding: 6px 8px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: #ccc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.voice-engine-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.voice-engine-select:focus {
+  outline: none;
+  border-color: #4a9eff;
 }
 
 .voice-status {
