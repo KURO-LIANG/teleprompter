@@ -237,7 +237,8 @@ const voiceDebugInfo = computed(() => {
   if (voiceFollow.phase.value === 'off') return null
   return {
     text: voiceFollow.lastRecognized.value,
-    matchedIndex: voiceFollow.matchedIndex.value
+    matchedIndex: voiceFollow.matchedIndex.value,
+    micLevel: voiceFollow.micLevel.value.toFixed(2)
   }
 })
 

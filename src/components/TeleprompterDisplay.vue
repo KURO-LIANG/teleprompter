@@ -83,13 +83,13 @@ const effectiveReadIndex = computed(() => {
   return Math.max(scrollReadIndex.value, props.readIndex || 0)
 })
 
-// 调试面板语音行文案：识别文本截尾（partial 为累积文本，尾部即最新）+ matched 下标
+// 调试面板语音行文案：音量电平（0 = 麦克风没声）+ 识别文本截尾（partial 为累积文本，尾部即最新）+ matched 下标
 const voiceDebugText = computed(() => {
   const info = props.voiceDebugInfo
   if (!info) return ''
   const t = info.text || ''
   const shown = t.length > 32 ? '…' + t.slice(-32) : (t || '（无识别文本）')
-  return shown + ' · matched ' + info.matchedIndex
+  return '音量 ' + info.micLevel + ' · ' + shown + ' · matched ' + info.matchedIndex
 })
 
 const scrollH = computed(() => {

@@ -23,6 +23,8 @@ export function useVoiceFollow() {
   const errorMessage = ref('')
   const matchedIndex = ref(-1)
   const lastRecognized = ref('')
+  // 最近一块 PCM 的 RMS（调试面板"音量"用：0 = 麦克风没声，>0 = 声音已进链路）
+  const micLevel = ref(0)
   // 是否处于提词模式（beginPrompting/endPrompting 维护，驱动 ready 自动开始监听）
   const prompting = ref(false)
 
@@ -155,7 +157,13 @@ export function useVoiceFollow() {
 
   engine.onPartial(handlePartial)
   // 音频数据链路：采集 100ms PCM 块 → 引擎（feedPcm 内部校验 listening 态，未监听时安全丢弃）
-  capture.onPcm((data) => engine.feedPcm(data))
+  capture.onPcm((data) => {
+    // 先算电平再喂引擎：feedPcm 会 transfer buffer，之后 data 即 detached（length=0）
+    let sum = 0
+    for (let i = 0; i < data.length; i++) sum += data[i] * data[i]
+    micLevel.value = data.length ? Math.sqrt(sum / data.length) : 0
+    engine.feedPcm(data)
+  })
 
   // 引擎状态 → phase 映射；就绪且处于提词模式时自动开始监听
   watch(engine.state, (s) => {
@@ -189,6 +197,7 @@ export function useVoiceFollow() {
     errorMessage,
     matchedIndex,
     lastRecognized,
+    micLevel,
     toggle,
     beginPrompting,
     endPrompting,
