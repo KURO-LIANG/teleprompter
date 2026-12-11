@@ -94,12 +94,12 @@ teleprompter/
 
 ```bash
 npm install
-npm run dev        # 开发模式（Vite 5173 + WebSocket 3000）
+npm run dev        # 开发模式（Vite 5173 + WebSocket 3001，避开常见 3000 端口冲突）
 ```
 
 ```bash
 npm run build      # 构建
-node server.js     # 生产模式（单端口 3000：静态 + WebSocket）
+node server.js     # 生产模式（单端口：静态 + WebSocket，默认 3000，可用 PORT 环境变量覆盖）
 ```
 
 ## Docker 部署

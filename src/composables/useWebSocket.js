@@ -47,14 +47,18 @@ export function useWebSocket() {
     const isLocal = host === 'localhost' || host === '127.0.0.1'
 
     if (isLocal) {
-      return `ws://localhost:3000?room=${roomCode.value}`
+      // dev 模式 WS 端口可由 VITE_WS_PORT 覆盖（package.json dev 脚本用 3001，避开常见 3000 冲突）
+      const devPort = import.meta.env.VITE_WS_PORT || 3000
+      return `ws://localhost:${devPort}?room=${roomCode.value}`
     }
 
     if (window.location.protocol === 'https:') {
       return `wss://${host}?room=${roomCode.value}`
     }
 
-    return `ws://${host}:3000?room=${roomCode.value}`
+    // 生产模式静态与 WS 同端口（node server.js），跟随页面端口；无端口时回退 3000
+    const port = window.location.port ? `:${window.location.port}` : ':3000'
+    return `ws://${host}${port}?room=${roomCode.value}`
   }
 
   function connect() {

@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const isDev = process.argv.includes('--dev')
-const PORT = 3000
+const PORT = process.env.PORT || 3000
 const DIST_DIR = path.join(__dirname, 'dist')
 
 const rooms = new Map()
