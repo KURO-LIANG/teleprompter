@@ -30,10 +30,11 @@ export function useVoiceFollow() {
 
   const progress = computed(() => engine.progress.value)
 
-  // matcher 增量游标：baseline = 稿件 token 下标，consumed = 识别 token 已消费数
+  // matcher 游标：baseline = 稿件 token 下标（只前进）
+  // 注：不用"已消费前缀"游标——zipformer 的 partial 会回改前缀（如 今天三→今天天），
+  // 前缀一改消费游标就永久错位。改用识别尾部锚定（见 handlePartial）。
   let tokens = []
   let baseline = -1
-  let consumed = 0
 
   function persistEnabled() {
     try {
@@ -43,24 +44,25 @@ export function useVoiceFollow() {
 
   function resetCursors() {
     baseline = -1
-    consumed = 0
     matchedIndex.value = -1
   }
 
-  // ── partial → 增量匹配（契约指定用法）──
-  // partial 为累积文本：toks = tokenizeRecText(partial)，只对 slice(consumed) 做前向匹配；
-  // 成功则 baseline = r.newIndex、consumed += r.consumedRecTokens，null 则两者均不动（只前进，AC9）
+  // ── partial → 尾部锚定匹配 ──
+  // partial 是累积文本且会回改前缀（今天三→今天天），所以每次只用**最新鲜的
+  // 尾部 K 个 token** 在 baseline 之后的窗口内贪心前向匹配（matchForward 取
+  // 最近命中，重复段落自动落在最近位置）。命中则 baseline 前进（只前进，AC9），
+  // 否则保持不动，下一条 partial 重试。
+  const MATCH_TAIL_TOKENS = 8
+
   function handlePartial(text) {
     console.log('[语音跟随] 识别到:', JSON.stringify(text))
     if (!tokens.length || phase.value !== 'listening') return
     lastRecognized.value = text
     const toks = tokenizeRecText(text)
-    // 端点重置后新文本比已消费前缀还短 → 识别流已被 reset，重新开始消费
-    if (toks.length < consumed) consumed = 0
-    const r = matchForward(toks.slice(consumed), tokens, baseline)
+    if (!toks.length) return
+    const r = matchForward(toks.slice(-MATCH_TAIL_TOKENS), tokens, baseline)
     if (!r) return
     baseline = r.newIndex
-    consumed += r.consumedRecTokens
     matchedIndex.value = baseline
     console.log('[语音跟随] 匹配 → 第', baseline, '字 · score', r.score.toFixed(2))
   }

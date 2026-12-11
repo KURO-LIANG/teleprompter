@@ -235,19 +235,50 @@ function handleStop() {
 }
 
 // ── pcm：喂入识别循环（假设 5）──
+// 自愈与诊断：decode 异常不会冒泡出 Worker（页面侧看不到），这里计数并回传
+// diag 消息；连续异常达到阈值时重建识别流继续工作，避免"静默卡死"。
+var pcmCount = 0
+var decodeErrs = 0
+var consecutiveErrs = 0
+
 function handlePcm(data) {
   if (!listening || !recognizer) return
   if (!(data instanceof Float32Array) || data.length === 0) return
 
+  pcmCount++
+  var heartbeat = pcmCount % 100 === 0 // 每 ~10s 一条心跳，页面控制台可见
+
   if (!stream) {
     stream = recognizer.createStream()
   }
-  stream.acceptWaveform(ASR_SAMPLE_RATE, data)
-  while (recognizer.isReady(stream)) {
-    recognizer.decode(stream)
+
+  var text = ''
+  try {
+    stream.acceptWaveform(ASR_SAMPLE_RATE, data)
+    while (recognizer.isReady(stream)) {
+      recognizer.decode(stream)
+    }
+    text = recognizer.getResult(stream).text || ''
+    consecutiveErrs = 0
+  } catch (e) {
+    decodeErrs++
+    consecutiveErrs++
+    postMessage({ type: 'diag', info: 'decode 异常 #' + decodeErrs + ': ' + (e && e.message ? e.message : e) })
+    if (consecutiveErrs >= 3 && stream) {
+      // 识别流状态可能已损坏：丢弃重建，从当前位置继续
+      try {
+        stream.free()
+      } catch (e2) { /* 忽略 */ }
+      stream = recognizer.createStream()
+      consecutiveErrs = 0
+      postMessage({ type: 'diag', info: '识别流已重建（连续异常自愈）' })
+    }
+    return
   }
 
-  var text = recognizer.getResult(stream).text || ''
+  if (heartbeat) {
+    postMessage({ type: 'diag', info: '心跳: 已收 ' + pcmCount + ' 块 PCM, 累计异常 ' + decodeErrs + ', 当前文本长 ' + text.length })
+  }
   // 端点检测：静音超限则先冲掉当前文本再重置流，避免上下文无限增长
   if (recognizer.isEndpoint(stream)) {
     if (text && text !== lastPartialText) {

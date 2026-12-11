@@ -97,6 +97,10 @@ export function useAsrEngine() {
             state.value = 'ready'
           }
           break
+        case 'diag':
+          // Worker 侧自愈/心跳诊断（decode 异常与卡死都不会冒泡出 Worker）
+          console.log('[asr-worker 诊断]', msg.info)
+          break
       }
     }
     worker.onerror = (e) => {
