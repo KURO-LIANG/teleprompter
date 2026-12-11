@@ -1,0 +1,4 @@
+{"file": ".trellis/tasks/12-10-voice-follow/prd.md", "reason": "验收标准 AC1-AC9 逐条核对"}
+{"file": ".trellis/tasks/12-10-voice-follow/design.md", "reason": "核对实现与设计一致：voiceActive 分支隔离、状态机、Worker 协议、不同步约束"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "前端质量检查清单"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "组件改动回归检查依据"}

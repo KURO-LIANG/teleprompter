@@ -1,0 +1,11 @@
+http://localhost:3000/?room=9011
+http://localhost:3000/assets/index-BhKZX5ld.js
+http://localhost:3000/assets/index-Bi88UO_H.css
+http://localhost:3000/asr-worker.js
+http://localhost:3000/wasm/sherpa-onnx-asr.js
+http://localhost:3000/wasm/sherpa-onnx-wasm-web.js
+http://localhost:3000/wasm/sherpa-onnx-wasm-web.wasm
+http://localhost:3000/wasm/models/encoder.int8.onnx
+http://localhost:3000/wasm/models/decoder.int8.onnx
+http://localhost:3000/wasm/models/joiner.int8.onnx
+http://localhost:3000/wasm/models/tokens.txt

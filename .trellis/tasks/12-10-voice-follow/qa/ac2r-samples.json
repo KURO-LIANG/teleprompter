@@ -1,0 +1,578 @@
+[
+ {
+  "t": 1796950940458,
+  "offset": 0,
+  "scrollRead": "0 / 21",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950940707,
+  "offset": 0,
+  "scrollRead": "0 / 21",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950940955,
+  "offset": 0,
+  "scrollRead": "0 / 21",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950941207,
+  "offset": 0,
+  "scrollRead": "0 / 21",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950941459,
+  "offset": 0,
+  "scrollRead": "0 / 21",
+  "voiceRow": "昨 · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950941710,
+  "offset": 0,
+  "scrollRead": "0 / 21",
+  "voiceRow": "昨 · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950941957,
+  "offset": 51.6247,
+  "scrollRead": "6 / 21",
+  "voiceRow": "昨天 · matched 1",
+  "matched": "1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950942208,
+  "offset": 61.0937,
+  "scrollRead": "6 / 21",
+  "voiceRow": "昨天 · matched 1",
+  "matched": "1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950942460,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 · matched 1",
+  "matched": "1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950942707,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MON · matched 1",
+  "matched": "1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950942960,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MON · matched 1",
+  "matched": "1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950943205,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950943456,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950943710,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950943957,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950944205,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950944458,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950944708,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950944960,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950945208,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950945454,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950945709,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY · matched 4",
+  "matched": "4",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950945957,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950946210,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950946459,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950946705,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950946957,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950947210,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950947454,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950947710,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950947958,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950948210,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950948460,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950948706,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950948956,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950949207,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950949458,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950949709,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950949960,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "昨天是 MONDAY TODAY IS李八二 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950950210,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950950455,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950950707,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950950956,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950951209,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950951457,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950951709,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950951960,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950952210,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950952458,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950952711,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950952960,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950953208,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950953456,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950953708,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950953960,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950954211,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950954460,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950954705,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950954959,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950955207,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950955457,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950955711,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950955957,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950956211,
+  "offset": 62,
+  "scrollRead": "7 / 21",
+  "voiceRow": "星 · matched 8",
+  "matched": "8",
+  "mic": "listening",
+  "playing": true
+ }
+]

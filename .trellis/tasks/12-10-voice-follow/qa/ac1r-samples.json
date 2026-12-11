@@ -1,0 +1,614 @@
+[
+ {
+  "t": 1796950503333,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950503583,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950503835,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950504084,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950504336,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950504583,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950504836,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950505083,
+  "offset": 0,
+  "scrollRead": "0 / 41",
+  "voiceRow": "（无识别文本） · matched -1",
+  "matched": "-1",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950505334,
+  "offset": 130.379,
+  "scrollRead": "6 / 41",
+  "voiceRow": "这是 · matched 6",
+  "matched": "6",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950505585,
+  "offset": 150.111,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种 · matched 9",
+  "matched": "9",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950505835,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二 · matched 12",
+  "matched": "12",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950506084,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二 · matched 12",
+  "matched": "12",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950506333,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种 · matched 12",
+  "matched": "12",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950506583,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种 · matched 12",
+  "matched": "12",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950506835,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950507083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950507335,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950507585,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950507834,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950508084,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950508336,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950508583,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950508836,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950509083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950509336,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950509585,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950509833,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950510083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950510335,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950510583,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950510835,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950511083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950511333,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 14",
+  "matched": "14",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950511585,
+  "offset": 188.847,
+  "scrollRead": "18 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950511835,
+  "offset": 155.219,
+  "scrollRead": "14 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950512084,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950512335,
+  "offset": 172,
+  "scrollRead": "14 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950512583,
+  "offset": 157.69,
+  "scrollRead": "14 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950512836,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950513083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950513336,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950513584,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950513836,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950514083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950514333,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950514583,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950514833,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950515083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950515334,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950515584,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950515837,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950516084,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950516336,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950516583,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950516835,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950517083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950517337,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950517584,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950517836,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950518084,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950518333,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950518583,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950518835,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950519083,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950519334,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950519584,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950519835,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ },
+ {
+  "t": 1796950520084,
+  "offset": 152,
+  "scrollRead": "13 / 41",
+  "voiceRow": "这是第一种第二种叫呃 · matched 18",
+  "matched": "18",
+  "mic": "listening",
+  "playing": true
+ }
+]
