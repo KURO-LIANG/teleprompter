@@ -115,7 +115,19 @@ export function useAudioCapture() {
     }
 
     try {
-      const ctx = new AudioContext()
+      // 优先请求 16kHz context：浏览器用自带的高质量重采样把麦克风原始率
+      // 转到 16k（有抗混叠滤波），worklet 直通即可；朴素线性插值无抗混叠
+      // 滤波，快语速高频成分会混叠成噪声伤害识别率。浏览器不支持/忽略该
+      // 选项时回落默认采样率，由 worklet/主线程线性插值兜底。
+      let ctx
+      try {
+        ctx = new AudioContext({ sampleRate: TARGET_RATE })
+      } catch (e) {
+        ctx = new AudioContext()
+      }
+      if (ctx.sampleRate !== TARGET_RATE) {
+        console.warn('[AudioCapture] 浏览器未接受 16kHz 采样率，实际', ctx.sampleRate, '，走降采样路径')
+      }
       try {
         await ctx.resume()
       } catch (e) { /* 部分浏览器不允许 resume，忽略 */ }
