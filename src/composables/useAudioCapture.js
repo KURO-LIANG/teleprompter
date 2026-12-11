@@ -105,9 +105,19 @@ export function useAudioCapture() {
 
     let stream
     try {
+      // 原始收音：关掉 WebRTC 的回声消除/降噪/AGC。实测 macOS Chrome 的
+      // WebRTC 处理链会把麦克风电平压到 0.01-0.04（原生应用如微信输入法
+      // 同机收音正常），是识别幻觉与漏识的根因。电平补偿由本链路的
+      // 自适应增益 + 静音门控负责（见 public/audio-worklet.js）。
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
       })
+      console.log('[AudioCapture] 收音模式: 原始（浏览器降噪/回声消除已关闭）',
+        stream.getAudioTracks()[0] && stream.getAudioTracks()[0].getSettings())
     } catch (e) {
       errorMessage.value = describeGetUserMediaError(e)
       status.value = 'error'
