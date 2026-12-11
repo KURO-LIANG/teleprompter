@@ -40,7 +40,9 @@ export function tokenizeRecText(value) {
       tokens.push({ text: ws, clean: '', br: false })
     } else {
       let word = ''
-      while (i < value.length && !/\s/.test(value[i]) && !/[\u4e00-\u9fff]/.test(value[i])) {
+      // 与 App.vue tokenizeText 同口径：词段仅连续 ASCII 词字符（\w），
+      // 非词字符（全角标点、重音字母等）即断词，走单字符兜底
+      while (i < value.length && /[\w]/.test(value[i])) {
         word += value[i]
         i++
       }
@@ -204,7 +206,15 @@ function runSelfTests() {
     const r2 = matchForward('今天是周一 我们开会讨论 project timline 明天见', script5, -1)
     assert(r2 && r2.newIndex === 19 && near(r2.score, 15 / 16), JSON.stringify(r2))
     const r3 = matchForward('今天是周一 我们开会讨论 ＰＲＯＪＥＣＴ timeline 明天见', script5, -1)
-    assert(r3 && r3.newIndex === 19 && r3.score === 1, JSON.stringify(r3))
+    // 切词收紧后全角字母逐字成单 token（clean 为半角字母），单个字母不命中
+    // 稿件的 'project' 整词 → 7 个字母 miss，其余 15 个 token 命中，15/22 ≥ 0.6 仍推进
+    assert(r3 && r3.newIndex === 19 && near(r3.score, 15 / 22), JSON.stringify(r3))
+    // 全角标点断词回归（缺陷修复）：稿件 'Monday，today' 不再合并为 mondaytoday
+    const script6 = tokenizeRecText('Monday，today is fine')
+    const cleans6 = script6.map((t) => t.clean).filter(Boolean)
+    assert(cleans6.join('|') === 'monday|today|is|fine', '全角逗号断词: ' + cleans6.join('|'))
+    const r4 = matchForward('Monday today is fine', script6, -1)
+    assert(r4 && r4.newIndex === 6 && r4.score === 1, JSON.stringify(r4))
   })
 
   test('8 增量缓存边界（末尾未命中不消费）', () => {

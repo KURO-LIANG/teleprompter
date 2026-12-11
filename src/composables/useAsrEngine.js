@@ -7,6 +7,29 @@ const MODEL_DIR = '/wasm/'
 const SIMULATE_INTERVAL_MS = 250
 const SIMULATE_CEIL = 92
 
+// WASM SIMD 探测（R2：sherpa-onnx 为 SIMD 构建）。探针模块（wasm-feature-detect
+// 标准探针）：函数类型 () -> v128，函数体 = i32.const 0; i8x16.splat; i8x16.add; end，
+// 值类型与指令均依赖 SIMD 扩展——不支持 SIMD 的引擎（Safari/iPadOS < 16.4）validate
+// 必为 false。已在 Node 核实：本探针在支持 SIMD 的引擎返回 true，同型无 v128 模块
+// 返回 true（validate 本身可用），含 v128 的探针在非 SIMD 引擎语义为 false。
+const SIMD_PROBE_BYTES = [
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0,
+  10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11
+]
+
+// 导出供 Node 直跑自测（真/假两种结果路径）
+export function detectSimdSupport() {
+  try {
+    return WebAssembly.validate(new Uint8Array(SIMD_PROBE_BYTES)) === true
+  } catch (e) {
+    return false
+  }
+}
+
+// SIMD 不支持时的提示（经现有 error UI 展示并回退时间滚动，AC5 链路）
+const SIMD_UNSUPPORTED_MESSAGE =
+  '当前浏览器不支持本地语音识别（需 iPadOS/Safari 16.4+ 或最新 Chrome/Edge），语音跟随不可用，已回退普通滚动'
+
 export function useAsrEngine() {
   const state = ref('idle') // idle | loading | ready | listening | error
   const progress = ref(0)
@@ -85,6 +108,13 @@ export function useAsrEngine() {
 
   function init() {
     if (state.value === 'loading' || state.value === 'ready' || state.value === 'listening') {
+      return
+    }
+    // SIMD 能力门槛：不支持直接进入 error（App 据 phase=error 回退时间滚动并展示原因），
+    // 不创建 Worker、不发起 60MB 模型加载
+    if (!detectSimdSupport()) {
+      state.value = 'error'
+      errorMessage.value = SIMD_UNSUPPORTED_MESSAGE
       return
     }
     errorMessage.value = ''

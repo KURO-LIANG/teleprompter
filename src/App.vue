@@ -196,7 +196,10 @@ function tokenizeText(value) {
       tokens.push({ text: ws, clean: '', br: false })
     } else {
       let word = ''
-      while (i < value.length && !/\s/.test(value[i]) && !/[\u4e00-\u9fff]/.test(value[i])) {
+      // 词段仅连续 ASCII 词字符（\w）：遇到全角标点、重音字母（é）等非 \w
+      // 字符即断词，落入下方单字符兜底（clean=''）。否则 Monday，today
+      // 会合并成不可匹配的长 token，识别侧 "monday" 永远无法命中。
+      while (i < value.length && /[\w]/.test(value[i])) {
         word += value[i]
         i++
       }

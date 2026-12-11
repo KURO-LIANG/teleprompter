@@ -195,7 +195,9 @@ function buildRecognizerConfig() {
     maxActivePaths: 4,
     enableEndpoint: 1,
     rule1MinTrailingSilence: 2.4,
-    rule2MinTrailingSilence: 1.2,
+    // rule2（已说 >2s 后的静音判定）从 1.2s 放宽到 2.0s：1.2s 对自然停顿
+    // （换气/思考）过于激进，会重置识别流丢失上下文（AC2 英文尾段未跟随诱因）
+    rule2MinTrailingSilence: 2.0,
     rule3MinUtteranceLength: 20,
     hotwordsFile: '',
     hotwordsScore: 1.5,

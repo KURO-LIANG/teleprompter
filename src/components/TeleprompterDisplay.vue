@@ -110,6 +110,7 @@ let interactionTimer = null
 let isDragging = false
 let dragStartY = 0
 let dragStartScroll = 0
+let pointerMoved = false
 
 function onClick() {
   if (countdownActive.value) return
@@ -190,10 +191,32 @@ function ensureTokenTops() {
   // （该值含 padding）。统一换算为「相对 content 顶部」：后者减去 content
   // 自身在 offsetParent 坐标系下的偏移，两种情况结果一致。
   const contentShift = contentEl.offsetTop
+  const measure = (el) => (el.offsetParent === contentEl ? el.offsetTop : el.offsetTop - contentShift)
   const arr = new Array(count)
+  // 缓存必须单调不减（readIndexAtLine 二分、voiceTargetOffset 前提）：
+  // <br> 是空元素 offsetTop=0，直接入缓存会在空行处出现 0 回退，导致
+  // 语音定位跳顶与二分错位。先只测 span，br 占位取「最近前一个 span」的值；
+  // 前方无 span（开头空行）取后一个 span，全 br 兜底 0。br 仅作占位
+  // （matcher 跳过 clean=''），不会成为匹配目标。
   for (let i = 0; i < count; i++) {
     const el = children[i]
-    arr[i] = el.offsetParent === contentEl ? el.offsetTop : el.offsetTop - contentShift
+    arr[i] = el.tagName === 'BR' ? null : measure(el)
+  }
+  let last = null
+  for (let i = 0; i < count; i++) {
+    if (arr[i] == null) {
+      arr[i] = last
+    } else {
+      last = arr[i]
+    }
+  }
+  let next = null
+  for (let i = count - 1; i >= 0; i--) {
+    if (arr[i] == null) {
+      arr[i] = next != null ? next : 0
+    } else {
+      next = arr[i]
+    }
   }
   tokenTopCache = arr
   return arr
@@ -235,6 +258,7 @@ function readIndexAtLine() {
 
 function onPointerDown(e) {
   isUserInteracting.value = true
+  pointerMoved = false
   if (containerRef.value) {
     dragStartY = e.clientY
     dragStartScroll = scrollOffset.value
@@ -246,14 +270,22 @@ function onPointerDown(e) {
 function onPointerMove(e) {
   if (!isDragging) return
   const delta = dragStartY - e.clientY
-  scrollOffset.value = Math.max(0, Math.min(dragStartScroll + delta, maxOffset.value))
+  // 3px 死区：单击/三连击（开调试面板）常带微抖动，不算真实拖动
+  if (!pointerMoved && Math.abs(delta) > 3) pointerMoved = true
+  if (pointerMoved) {
+    scrollOffset.value = Math.max(0, Math.min(dragStartScroll + delta, maxOffset.value))
+  }
 }
 
 function onPointerUp() {
   isUserInteracting.value = false
   isDragging = false
-  // 手动交互结束，上报 reading-line 位置的 token 下标（App 对齐 matcher baseline）
-  emit('positionSettled', readIndexAtLine())
+  // 仅真实拖动才上报并对齐 matcher baseline；纯点击（单/三连击、pointerleave）
+  // 未位移，绝对重设 baseline 会把识别游标污染到点击处
+  if (pointerMoved) {
+    emit('positionSettled', readIndexAtLine())
+  }
+  pointerMoved = false
 }
 
 function onWheel(e) {
