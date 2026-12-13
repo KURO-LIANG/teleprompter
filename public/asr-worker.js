@@ -240,7 +240,7 @@ async function initAsync(opts) {
   }
 
   // 4) 创建 recognizer（配置模板与 README 一致；热词存在时切换 modified_beam_search）
-  recognizer = createOnlineRecognizer(Module, buildRecognizerConfig(opts.hotwords ? ASR_HOTWORDS_VIRTUAL_PATH : ''))
+  recognizer = createOnlineRecognizer(Module, buildRecognizerConfig('')) // AB-TEST: 热词临时禁用
   initSignature = opts.signature
   runtimeReady = true
   initRunning = false
@@ -327,6 +327,7 @@ function handlePcm(data) {
   if (!(data instanceof Float32Array) || data.length === 0) return
 
   pcmCount++
+  if (pcmCount % 10 === 1) console.log('[asr-worker][dbg] chunk#' + pcmCount + ' listening=' + listening)
   var chunkRms = 0
   for (var ri = 0; ri < data.length; ri++) chunkRms += data[ri] * data[ri]
   chunkRms = data.length ? Math.sqrt(chunkRms / data.length) : 0
@@ -343,6 +344,7 @@ function handlePcm(data) {
       recognizer.decode(stream)
     }
     text = recognizer.getResult(stream).text || ''
+    if (pcmCount % 10 === 1) console.log('[asr-worker][dbg] text=' + JSON.stringify(text.slice(0, 30)) + ' lastPartial=' + JSON.stringify(lastPartialText.slice(0, 20)) + ' lastAt=' + (Date.now() - lastPartialAt) + 'ms前')
     consecutiveErrs = 0
   } catch (e) {
     decodeErrs++
@@ -365,6 +367,7 @@ function handlePcm(data) {
   }
   // 端点检测：静音超限则先冲掉当前文本再重置流，避免上下文无限增长
   if (recognizer.isEndpoint(stream)) {
+    console.log('[asr-worker][dbg] 端点触发 text=' + JSON.stringify(text.slice(0, 20)))
     if (text && text !== lastPartialText) {
       postMessage({ type: 'partial', text: text })
       lastPartialText = text
@@ -377,6 +380,7 @@ function handlePcm(data) {
 }
 
 function maybePostPartial(text) {
+  console.log('[asr-worker][dbg] maybePost: ' + JSON.stringify(text.slice(0, 20)) + ' 距上次 ' + (Date.now() - lastPartialAt) + 'ms')
   if (!text || text === lastPartialText) return
   var now = Date.now()
   if (now - lastPartialAt < ASR_PARTIAL_INTERVAL_MS) return
@@ -388,6 +392,7 @@ function maybePostPartial(text) {
 onmessage = function (e) {
   var msg = e.data
   if (!msg || !msg.type) return
+  if (msg.type !== 'pcm' || pcmCount % 25 === 0) console.log('[asr-worker][dbg] msg:', msg.type)
   switch (msg.type) {
     case 'init':
       handleInit(msg)

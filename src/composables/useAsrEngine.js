@@ -92,6 +92,7 @@ export function useAsrEngine() {
           state.value = 'error'
           break
         case 'partial':
+          console.log('[asr-worker][dbg] 引擎收到partial state=' + state.value + ' cb=' + !!partialCallback)
           if (partialCallback && state.value === 'listening') {
             partialCallback(msg.text || '')
           }
@@ -103,6 +104,7 @@ export function useAsrEngine() {
           }
           break
         case 'status':
+          console.log('[asr-worker][dbg] status→' + msg.state + ' 当前=' + state.value)
           if (msg.state === 'listening' && state.value !== 'error') {
             state.value = 'listening'
           } else if (msg.state === 'ready' && state.value === 'listening') {
@@ -173,6 +175,7 @@ export function useAsrEngine() {
   }
 
   function stop() {
+    console.log('[asr-worker][dbg] engine.stop() 调用, 当前 state=' + state.value, new Error().stack.split('\n').slice(2, 5).join(' <- '))
     if (state.value !== 'listening' || !worker) return
     state.value = 'ready'
     worker.postMessage({ type: 'stop' })

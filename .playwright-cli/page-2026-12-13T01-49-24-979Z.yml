@@ -1,0 +1,12 @@
+- generic [ref=e64]:
+  - generic [ref=e65] [cursor=pointer]:
+    - generic [ref=e87]: 各位同事大家好，今天下午三点我们在第一会议室召开产品评审会，请张伟和李娜准时参加，讨论滴滴出行新版发布策略。
+    - generic:
+      - generic: "1"
+  - generic [ref=e88]:
+    - button "播放" [ref=e89] [cursor=pointer]:
+      - img [ref=e90]
+    - button "停止" [ref=e92] [cursor=pointer]:
+      - img [ref=e93]
+    - button "语音监听中，点击关闭语音跟随" [ref=e95] [cursor=pointer]:
+      - img [ref=e96]

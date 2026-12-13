@@ -137,6 +137,21 @@ export function useAudioCapture() {
         await ctx.resume()
       } catch (e) { /* 部分浏览器不允许 resume，忽略 */ }
 
+      // 上下文挂起看门狗：浏览器在标签页不可见/系统省电时会挂起 AudioContext，
+      // 表现为"念着念着识别突然没声音"。恢复可见即 resume；运行中若 context
+      // 挂起也主动 resume 并打日志（识别器仍在监听，声音回来了就能接上）。
+      const resumeCtx = () => {
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          console.log('[AudioCapture] AudioContext 挂起(' + ctx.state + ')，尝试 resume')
+          ctx.resume().catch(() => {})
+        }
+      }
+      document.addEventListener('visibilitychange', resumeCtx)
+      ctx.addEventListener('statechange', () => {
+        if (ctx.state !== 'running') console.log('[AudioCapture] AudioContext state →', ctx.state)
+      })
+      resumeCtx()
+
       const source = ctx.createMediaStreamSource(stream)
       const outputGain = ctx.createGain()
       outputGain.gain.value = 0 // 只为维持节点拉取，不外放
@@ -165,7 +180,7 @@ export function useAudioCapture() {
 
       node.connect(outputGain)
 
-      handle = { stream, context: ctx, source, node, outputGain, processor }
+      handle = { stream, context: ctx, source, node, outputGain, processor, resumeCtx }
       status.value = 'running'
       return handle
     } catch (e) {
@@ -193,6 +208,7 @@ export function useAudioCapture() {
       source.disconnect()
       outputGain.disconnect()
       stream.getTracks().forEach((t) => t.stop())
+      if (handle.resumeCtx) document.removeEventListener('visibilitychange', handle.resumeCtx)
       context.close()
     } catch (e) { /* 忽略关闭异常 */ }
     handle = null
