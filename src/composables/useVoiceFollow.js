@@ -205,6 +205,11 @@ export function useVoiceFollow() {
   function beginPrompting() {
     prompting.value = true
     if (!enabled.value) return
+    // 每次进入提词都是一次全新朗读：匹配游标与识别缓存归零
+    // （与 Display resetScroll 的"从头开始"同步；上一轮的 matched 残留会让
+    //  重头念的内容落在窗口之外，匹配永久卡死且画面弹回旧位置）
+    resetCursors()
+    lastRecognized.value = ''
     if (phase.value === 'ready') {
       if (engineMode.value === 'webspeech') webspeech.start()
       else localEngine.start()
