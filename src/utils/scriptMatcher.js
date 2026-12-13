@@ -1,11 +1,21 @@
-// 语音跟随的稿件匹配纯函数（design.md §3）：归一化 + 窗口内 LCS 对齐
+// 语音跟随的稿件匹配纯函数（design.md §3）：归一化 + 窗口内加权 LCS 对齐
 // 零 Vue / DOM / 第三方依赖；自测：node src/utils/scriptMatcher.js
+//
+// 阶段1（拼音加权匹配）：LCS 从"汉字精确等权"升级为"最大权重公共子序列"——
+//   同字 1.0 > 无声调同音 0.85 > 声母近似且韵母相同 0.7 > 0。
+//   中文 ASR 错字以同音替换为主（玖/九、在/再），精确 LCS 对替换型错字计 0 分，
+//   得分被压到阈值之下导致跟随卡死（见 current-diagnosis §4）；拼音等价类直接
+//   针对此缺口。定位目标从"识别准确"转为"已知文稿的朗读位置定位准确"。
+import { PINYIN_TABLE } from './pinyinTable.js'
 
 export const DEFAULT_MATCH_OPTIONS = {
   window: 120,
   threshold: 0.55,
   minScore: 0.45,
-  minRecLen: 2
+  minRecLen: 2,
+  // 同音（无声调拼音有交集）权重；声母近似且韵母相同权重（Suflyor 同音 0.85 实证）
+  pinyinWeight: 0.85,
+  initialWeight: 0.7
 }
 
 // 归一化：全半角统一（NFKC）+ 小写 + 去标点/空白，仅保留 [a-z0-9_] 与 CJK 汉字。
@@ -73,12 +83,73 @@ function collectRecCleans(recText) {
   return out
 }
 
-// 前向滑窗 LCS 匹配。baselineIndex 为当前已读到的稿件 token 下标（-1 表示未开始），
-// 在 tokens[baselineIndex+1 .. baselineIndex+window] 内对识别 token 序列做最长公共
-// 子序列（LCS）对齐：得分(e) = LCS(rec, tokens[win..e]) / rec token 总数。
-// 选得分最高、平分取最靠前的终点 e（贪心最近的定位语义），得分 ≥ threshold 才返回。
-// LCS 天然容忍错字（不命中）、漏读/ASR 吞词（中间跳过不计惩罚上限）、partial 回改
-// （每次全量重算，无消费游标）；重复段落取最近出现，正确跟随朗读顺序。
+// ── 拼音归一码（阶段1 加权匹配的基础）──
+// 为每个 token 预计算"无声调拼音变体"并缓存（窗口/识别 token 高度重复，
+// 缓存后 DP 内只剩字符串比较，避免逐对查表），变体结构 { py, ini, fin }：
+// py = 无声调整串，ini/fin = 声母/韵母（零声母音节 ini=''，如 an/en/er）。
+const INITIAL_APPROX = { z: 'zh', zh: 'z', c: 'ch', ch: 'c', s: 'sh', sh: 's', l: 'n', n: 'l', f: 'h', h: 'f' }
+const FINAL_APPROX = { an: 'ang', ang: 'an', en: 'eng', eng: 'en', in: 'ing', ing: 'in' }
+const _variantCache = new Map() // clean -> null | [{py,ini,fin}]
+
+// token 的拼音变体记录：仅单个汉字有拼音（查 PINYIN_TABLE，表外回退 [原字]
+// ——生僻字保持"原字精确匹配"语义）；多字词/拉丁/数字 token 无拼音（null）
+function pinyinVariants(clean) {
+  let v = _variantCache.get(clean)
+  if (v !== undefined) return v
+  v = null
+  if (clean.length === 1 && clean >= '\u4e00' && clean <= '\u9fff') {
+    const pys = PINYIN_TABLE[clean]
+    const list = pys ? pys.split('|') : [clean]
+    v = list.map(function (py) {
+      let ini = ''
+      let fin = py
+      if (py.length >= 3 && (py[0] === 'z' || py[0] === 'c' || py[0] === 's') && py[1] === 'h') {
+        ini = py.slice(0, 2)
+        fin = py.slice(2)
+      } else if (py.length >= 2 && 'bpmfdtnlgkhjqxrzcsyw'.indexOf(py[0]) !== -1) {
+        ini = py[0]
+        fin = py.slice(1)
+      }
+      return { py: py, ini: ini, fin: fin }
+    })
+  }
+  _variantCache.set(clean, v)
+  return v
+}
+
+// 两个单字 token 的匹配权重（clean 已不相等时调用）：同音（任一无声调变体
+// 相等，含表外回退原字）0.85；声母近似（z/zh、c/ch、s/sh、l/n、f/h 双向）
+// 且韵母相同，或声母相同且韵母近似（an/ang、en/eng、in/ing 双向）0.7；否则 0
+function pairWeight(a, b, pinyinWeight, initialWeight) {
+  const va = pinyinVariants(a)
+  const vb = pinyinVariants(b)
+  if (!va || !vb) return 0
+  let best = 0
+  for (let i = 0; i < va.length; i++) {
+    const x = va[i]
+    for (let j = 0; j < vb.length; j++) {
+      const y = vb[j]
+      if (x.py === y.py) return pinyinWeight
+      if (x.fin === y.fin && INITIAL_APPROX[x.ini] === y.ini) best = initialWeight
+      else if (x.ini === y.ini && FINAL_APPROX[x.fin] === y.fin) best = initialWeight
+    }
+  }
+  return best
+}
+
+// 导出给测试/诊断：两个单字的匹配权重（同字 1.0）
+export function charPairWeight(a, b) {
+  if (a === b) return 1
+  return pairWeight(a, b, DEFAULT_MATCH_OPTIONS.pinyinWeight, DEFAULT_MATCH_OPTIONS.initialWeight)
+}
+
+// 前向滑窗加权 LCS 匹配。baselineIndex 为当前已读到的稿件 token 下标（-1 表示
+// 未开始），在 tokens[baselineIndex+1 .. baselineIndex+window] 内对识别 token
+// 序列做**最大权重公共子序列**对齐：命中得 w = 两字权重（同字 1.0 / 同音 0.85 /
+// 声母韵母近似 0.7），不命中得 0。得分(e) = 对齐权重和 / 识别侧有效分母。
+// 选得分最高、平分取最靠前的终点 e（贪心最近的定位语义）。
+// 加权 LCS 天然容忍同音/近音错字（降权命中而非零分）、漏读/ASR 吞词（中间跳过
+// 不计惩罚上限）、partial 回改（每次全量重算，无消费游标）；重复段落取最近出现。
 // 返回 { newIndex, score, consumedRecTokens }：
 // - newIndex：对齐终点的稿件 token 下标，恒 > baselineIndex，单次推进 ≤ window（防跳页）
 // - consumedRecTokens：本次参与匹配的 rec token 总数（历史兼容字段，增量游标已弃用）
@@ -105,47 +176,86 @@ export function matchForward(recText, tokens, baselineIndex, options) {
   const n = vals.length
   if (!m || !n) return null
 
-  // LCS 滚动 DP：prev = dp[i-1][*]，cur = dp[i][*]；dp[i][j] = rec[:i] 与 vals[:j] 的 LCS 长度
-  let prev = new Int16Array(n + 1)
-  let cur = new Int16Array(n + 1)
-  for (let i = 1; i <= m; i++) {
-    const target = recCleans[i - 1]
-    cur[0] = 0
-    for (let j = 1; j <= n; j++) {
-      cur[j] = target === vals[j - 1] ? prev[j - 1] + 1 : (prev[j] > cur[j - 1] ? prev[j] : cur[j - 1])
-    }
-    const tmp = prev
-    prev = cur
-    cur = tmp
+  // 窗口拼音全集：用于识别 token 的"存在性"判定（乱码豁免的权重版）
+  const windowPinyinSet = new Set()
+  for (let j = 0; j < n; j++) {
+    const v = pinyinVariants(vals[j])
+    if (v) for (let k = 0; k < v.length; k++) windowPinyinSet.add(v[k].py)
   }
 
-  // 评分分母 = 识别 token 中**存在于稿件窗口**的数量。小模型会输出大量稿件中
-  // 根本不存在的乱码（如"鼎鼎鼎"）——这些字符不携带任何位置信息，若计入
-  // 分母会把真实命中的得分稀释到阈值之下（实测 4 真实命中被 6 乱码稀释成
-  // 0.4 导致跟随卡死）。乱码不扣分；位置信息只来自命中序列本身。
+  // 评分分母 = 识别 token 中**存在于稿件窗口**的权重和（每 token 计 1.0）。
+  // "存在"= 字形在窗口，或拼音（无声调任一变体）与窗口任一 token 拼音有交集。
+  // 小模型会输出大量稿件中根本不存在的乱码（如"鼎鼎鼎"）——这些字符不携带
+  // 任何位置信息，若计入分母会把真实命中的得分稀释到阈值之下（实测 4 真实
+  // 命中被 6 乱码稀释成 0.4 导致跟随卡死）。乱码不扣分；位置信息只来自命中。
   let denominator = 0
+  const recQualifies = new Array(m)
   for (let i = 0; i < m; i++) {
-    if (windowSet.has(recCleans[i])) denominator++
+    const clean = recCleans[i]
+    let ok = windowSet.has(clean)
+    if (!ok) {
+      const v = pinyinVariants(clean)
+      if (v) {
+        for (let k = 0; k < v.length; k++) {
+          if (windowPinyinSet.has(v[k].py)) { ok = true; break }
+        }
+      }
+    }
+    recQualifies[i] = ok
+    if (ok) denominator++
   }
   if (denominator < opts.minRecLen) return null
 
-  // 命中数下限：LCS ≥ 2 才允许推进（单字锚定太弱——重读旧句时个别字也会
-  // 撞上窗口后方的同字，单字就推进会造成假前进）
-  if (prev[n] < 2) return null
+  // 加权 LCS 滚动 DP：prevW = dp[i-1][*] 权重和，prevC = 对应路径上权重>0
+  // 的对齐数（命中数）。同分时取命中数更多的一条（命中数下限的判定口径）。
+  const pw = opts.pinyinWeight
+  const iw = opts.initialWeight
+  let prevW = new Float64Array(n + 1)
+  let curW = new Float64Array(n + 1)
+  let prevC = new Int16Array(n + 1)
+  let curC = new Int16Array(n + 1)
+  for (let i = 1; i <= m; i++) {
+    const target = recCleans[i - 1]
+    const tv = recQualifies[i - 1] ? pinyinVariants(target) : null // 不存在=乱码：不给任何权重
+    curW[0] = 0
+    curC[0] = 0
+    for (let j = 1; j <= n; j++) {
+      let w = 0
+      const val = vals[j - 1]
+      if (target === val) {
+        w = 1
+      } else if (tv) {
+        w = pairWeight(target, val, pw, iw)
+      }
+      // 对角（命中）> 上 > 左，浮点同分（1e-9 内）取命中数更多者
+      let bw = prevW[j - 1] + w
+      let bc = prevC[j - 1] + (w > 0 ? 1 : 0)
+      if (prevW[j] > bw + 1e-9 || (prevW[j] > bw - 1e-9 && prevC[j] > bc)) { bw = prevW[j]; bc = prevC[j] }
+      if (curW[j - 1] > bw + 1e-9 || (curW[j - 1] > bw - 1e-9 && curC[j - 1] > bc)) { bw = curW[j - 1]; bc = curC[j - 1] }
+      curW[j] = bw
+      curC[j] = bc
+    }
+    const tw = prevW; prevW = curW; curW = tw
+    const tc = prevC; prevC = curC; curC = tc
+  }
 
   // 取得分最高、平分取最靠前的终点（最近出现语义）。
   // 返回两档：score ≥ threshold（立即推进）/ ≥ minScore（候选，调用方用
   // 时间一致性平滑确认）；低于 minScore 返回 null。
   let bestJ = 0
   let bestScore = 0
+  let bestHits = 0
   for (let j = 1; j <= n; j++) {
-    const s = prev[j] / denominator
+    const s = Math.min(1, prevW[j] / denominator)
     if (s > bestScore + 1e-9) {
       bestScore = s
       bestJ = j
+      bestHits = prevC[j]
     }
   }
-  if (bestScore < opts.minScore || bestJ === 0) return null
+  // 命中数下限：本次定位对齐中权重>0 的对齐数 ≥ 2 才允许推进（单字锚定太弱
+  // ——重读旧句时个别字也会撞上窗口后方的同字，单字就推进会造成假前进）
+  if (bestScore < opts.minScore || bestJ === 0 || bestHits < 2) return null
   const newIndex = idxs[bestJ - 1]
   if (newIndex <= base) return null
   return { newIndex, score: bestScore, consumedRecTokens: m }
@@ -254,10 +364,13 @@ function runSelfTests() {
     const script7 = tokenizeRecText('今天下午三点 我们在会议室召开产品评审 请大家准时参加')
     const r = matchForward('今天天三市产品频鼎鼎大家', script7, -1)
     assert(r && r.newIndex >= 18 && r.score >= 0.6, JSON.stringify(r))
-    // 现场复现的小九稿件场景（空格 token 占位使 粮@23）
+    // 现场复现的小九稿件场景（空格 token 占位使 粮@23）。
+    // 阶段1 拼音加权后：玖→九 同音 0.85（且凭拼音计入分母）；网（wang）与窗口
+    // 字形/拼音均无交集 → 乱码豁免（分子分母都不计）。7 个权重>0 对齐 / 8 存在
+    // token → 6.85/8 ≈ 0.856（旧精确 LCS 为 6/7 ≈ 0.857，语义升级后断言同步更新）
     const script8 = tokenizeRecText('小九今天早上已经上完了厕所 现在在吃饭 吃的狗粮和鲜食')
     const r2 = matchForward('玖天天上网现在狗粮', script8, -1)
-    assert(r2 && r2.newIndex === 23 && near(r2.score, 6 / 7), JSON.stringify(r2))
+    assert(r2 && r2.newIndex === 23 && near(r2.score, 6.85 / 8), JSON.stringify(r2))
   })
 
   test('10 partial 回改不再卡死（全量重算，无消费游标）', () => {
@@ -271,6 +384,73 @@ function runSelfTests() {
     // 后续 partial 补全后继续推进
     const r3 = matchForward('今天天三点我们在会议室召开', script9, r1.newIndex)
     assert(r3 && r3.newIndex >= 14 && r3.score >= 0.6, JSON.stringify(r3))
+  })
+
+  test('11 同音错字 0.85 权重（阶段1 核心）', () => {
+    // 权重函数直接断言：同音（无声调拼音有交集）0.85，同字 1.0，无关 0
+    assert(charPairWeight('九', '九') === 1, '同字应为 1.0')
+    assert(charPairWeight('九', '玖') === 0.85, '玖/九 同音: ' + charPairWeight('九', '玖'))
+    assert(charPairWeight('在', '再') === 0.85, '在/再 同音')
+    assert(charPairWeight('帐', '账') === 0.85, '帐/账 同音')
+    assert(charPairWeight('大', '家') === 0, '无关字应为 0')
+    // 行为：小九 被识别为 小玖 —— 玖凭拼音计入分母并 0.85 命中，整句仍高分推进
+    const s11 = tokenizeRecText('小九在公园玩耍')
+    const r11 = matchForward('小玖在公园玩耍', s11, -1)
+    assert(r11 && r11.newIndex === 6 && r11.score >= 0.6, JSON.stringify(r11))
+    // 在/再：首个字同音错字不阻塞推进
+    const s12 = tokenizeRecText('我在这里等你回来')
+    const r12 = matchForward('再这里等你回来', s12, -1)
+    assert(r12 && r12.newIndex === 7 && r12.score >= 0.6, JSON.stringify(r12))
+    // 帐/账：中段同音错字
+    const s13 = tokenizeRecText('这一笔账要记清楚')
+    const r13 = matchForward('这一笔帐要记清楚', s13, -1)
+    assert(r13 && r13.newIndex === 7 && r13.score >= 0.6, JSON.stringify(r13))
+  })
+
+  test('12 声母/韵母近似 0.7 权重', () => {
+    // 声母近似（双向）：z/zh、l/n；韵母近似（双向）：an/ang、in/ing
+    assert(charPairWeight('早', '找') === 0.7, '早(zao)/找(zhao): ' + charPairWeight('早', '找'))
+    assert(charPairWeight('找', '早') === 0.7, '双向对称')
+    assert(charPairWeight('奶', '赖') === 0.7, '奶(nai)/赖(lai) n/l: ' + charPairWeight('奶', '赖'))
+    assert(charPairWeight('赖', '奶') === 0.7, '双向对称')
+    assert(charPairWeight('万', '网') === 0.7, '万(wan)/网(wang) an/ang')
+    assert(charPairWeight('金', '京') === 0.7, '金(jin)/京(jing) in/ing')
+    // 零声母不参与近似（'' 声母不与任何声母互认）
+    assert(charPairWeight('安', '航') === 0, '零声母 an 不近 ang 的 h-: ' + charPairWeight('安', '航'))
+    // 行为：近音错字不计入证据，但其余精确字照常锚定推进（不因错字卡死）
+    const s14 = tokenizeRecText('早上八点准时出发')
+    const r14 = matchForward('找上八点准时出发', s14, -1)
+    assert(r14 && r14.newIndex === 7 && r14.score >= 0.6, JSON.stringify(r14))
+  })
+
+  test('13 混合场景：同音 + 近音 + 乱码 + 正确字整体推进', () => {
+    // 宗→总(0.85) 杰→结(0.85) 尚→上(0.85) 同音；四(si)与窗口无拼音交集但
+    // 近似于 始(shi)——"存在性"口径下不算 token（乱码豁免对称：分子分母都不计）；
+    // 鼎鼎 纯乱码。9 个存在 token 全对齐 → 8.55/9
+    const s15 = tokenizeRecText('季度总结会议马上开始')
+    const r15 = matchForward('季度宗杰会议马尚开四鼎鼎', s15, -1)
+    assert(r15 && r15.newIndex === 8, JSON.stringify(r15))
+    assert(r15.score >= 0.6 && r15.score <= 1, '得分落在 [0.6,1]: ' + r15.score)
+    // 乱码主导的识别串仍被豁免逻辑拒绝（不假前进）
+    assert(matchForward('鼎鼎鼎鼎', s15, -1) === null, '纯乱码应返回 null')
+  })
+
+  test('14 性能 sanity：窗口 120 × rec 10 单次 < 5ms', () => {
+    const big = tokenizeRecText('今天下午我们在会议室召开产品评审请大家准时参加'.repeat(6)) // 144 字 > 窗口
+    const rec = '午我们在会议室召开产' // 10 字，落在窗口内
+    matchForward(rec, big, 0) // 预热：拼音表缓存/变体归一化填充
+    const N = 50
+    let sum = 0
+    console.time('matchForward 120x10 x' + N)
+    for (let k = 0; k < N; k++) {
+      const t0 = process.hrtime.bigint()
+      matchForward(rec, big, 0)
+      sum += Number(process.hrtime.bigint() - t0)
+    }
+    console.timeEnd('matchForward 120x10 x' + N)
+    const perMs = sum / N / 1e6
+    console.log('avg ' + perMs.toFixed(3) + ' ms/call')
+    assert(perMs < 5, '平均单次 ' + perMs.toFixed(3) + 'ms 应 < 5ms')
   })
 
   console.log(failures.length ? failures.length + ' test(s) FAILED' : 'All tests passed')
