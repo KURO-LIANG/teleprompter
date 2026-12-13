@@ -1,10 +1,10 @@
-// 语音跟随的稿件匹配纯函数（design.md §3）：归一化 + 前向滑窗模糊匹配
+// 语音跟随的稿件匹配纯函数（design.md §3）：归一化 + 窗口内 LCS 对齐
 // 零 Vue / DOM / 第三方依赖；自测：node src/utils/scriptMatcher.js
 
 export const DEFAULT_MATCH_OPTIONS = {
   window: 120,
-  maxSkip: 3,
   threshold: 0.6,
+  minScore: 0.45,
   minRecLen: 2
 }
 
@@ -73,15 +73,15 @@ function collectRecCleans(recText) {
   return out
 }
 
-// 前向滑窗模糊匹配。baselineIndex 为当前已读到的稿件 token 下标（-1 表示未开始），
-// 在 tokens[baselineIndex+1 .. baselineIndex+window] 内按顺序消耗 rec token：
-// 每个 rec token 取窗口内最近的同 clean 稿件 token 命中（贪心最近即累计跳过数最少），
-// 中途掠过的非空 clean 计入累计跳过数，超过 maxSkip 则该 rec token 记未命中、稿件位置不推进。
-// 得分 = 命中数 / rec token 总数；得分 ≥ threshold 且终点 > baseline 才返回，否则 null。
+// 前向滑窗 LCS 匹配。baselineIndex 为当前已读到的稿件 token 下标（-1 表示未开始），
+// 在 tokens[baselineIndex+1 .. baselineIndex+window] 内对识别 token 序列做最长公共
+// 子序列（LCS）对齐：得分(e) = LCS(rec, tokens[win..e]) / rec token 总数。
+// 选得分最高、平分取最靠前的终点 e（贪心最近的定位语义），得分 ≥ threshold 才返回。
+// LCS 天然容忍错字（不命中）、漏读/ASR 吞词（中间跳过不计惩罚上限）、partial 回改
+// （每次全量重算，无消费游标）；重复段落取最近出现，正确跟随朗读顺序。
 // 返回 { newIndex, score, consumedRecTokens }：
-// - newIndex：最后命中的稿件 token 下标，恒 > baselineIndex，单次推进 ≤ window（防跳页）
-// - consumedRecTokens：识别侧消费到最后一个命中的 token 数（含中间未命中、不含末尾未命中），
-//   供调用方做增量缓存（design.md §3.4：匹配成功后缓存已消耗的 rec 前缀，下次只拼增量）
+// - newIndex：对齐终点的稿件 token 下标，恒 > baselineIndex，单次推进 ≤ window（防跳页）
+// - consumedRecTokens：本次参与匹配的 rec token 总数（历史兼容字段，增量游标已弃用）
 export function matchForward(recText, tokens, baselineIndex, options) {
   const opts = { ...DEFAULT_MATCH_OPTIONS, ...options }
   if (!Array.isArray(tokens) || !tokens.length) return null
@@ -92,37 +92,48 @@ export function matchForward(recText, tokens, baselineIndex, options) {
   const base = Math.floor(baselineIndex)
   const winStart = Math.max(0, base + 1)
   const winEnd = Math.min(tokens.length, winStart + opts.window)
-  let pos = winStart
-  let skips = 0
-  let hits = 0
-  let lastHitRecIdx = -1
 
-  for (let ri = 0; ri < recCleans.length; ri++) {
-    const target = recCleans[ri]
-    let hitAt = -1
-    let gap = 0
-    for (let j = pos; j < winEnd; j++) {
-      const clean = tokens[j] && tokens[j].clean
-      if (!clean) continue
-      if (clean === target) {
-        hitAt = j
-        break
-      }
-      gap++
+  // 窗口内参与匹配的 token（clean 非空），idxs 映射回 tokens 原始下标
+  const idxs = []
+  const vals = []
+  for (let j = winStart; j < winEnd; j++) {
+    const clean = tokens[j] && tokens[j].clean
+    if (clean) { idxs.push(j); vals.push(clean) }
+  }
+  const m = recCleans.length
+  const n = vals.length
+  if (!m || !n) return null
+
+  // LCS 滚动 DP：prev = dp[i-1][*]，cur = dp[i][*]；dp[i][j] = rec[:i] 与 vals[:j] 的 LCS 长度
+  let prev = new Int16Array(n + 1)
+  let cur = new Int16Array(n + 1)
+  for (let i = 1; i <= m; i++) {
+    const target = recCleans[i - 1]
+    cur[0] = 0
+    for (let j = 1; j <= n; j++) {
+      cur[j] = target === vals[j - 1] ? prev[j - 1] + 1 : (prev[j] > cur[j - 1] ? prev[j] : cur[j - 1])
     }
-    if (hitAt >= 0 && skips + gap <= opts.maxSkip) {
-      skips += gap
-      pos = hitAt + 1
-      hits++
-      lastHitRecIdx = ri
-    }
+    const tmp = prev
+    prev = cur
+    cur = tmp
   }
 
-  const score = hits / recCleans.length
-  if (score < opts.threshold) return null
-  const newIndex = pos - 1
+  // 取得分最高、平分取最靠前的终点（最近出现语义）。
+  // 返回两档：score ≥ threshold（立即推进）/ ≥ minScore（候选，调用方用
+  // 时间一致性平滑确认）；低于 minScore 返回 null。
+  let bestJ = 0
+  let bestScore = 0
+  for (let j = 1; j <= n; j++) {
+    const s = prev[j] / m
+    if (s > bestScore + 1e-9) {
+      bestScore = s
+      bestJ = j
+    }
+  }
+  if (bestScore < opts.minScore || bestJ === 0) return null
+  const newIndex = idxs[bestJ - 1]
   if (newIndex <= base) return null
-  return { newIndex, score, consumedRecTokens: lastHitRecIdx + 1 }
+  return { newIndex, score: bestScore, consumedRecTokens: m }
 }
 
 // ---- 自测（node 直跑入口）----
@@ -217,9 +228,34 @@ function runSelfTests() {
     assert(r4 && r4.newIndex === 6 && r4.score === 1, JSON.stringify(r4))
   })
 
-  test('8 增量缓存边界（末尾未命中不消费）', () => {
+  test('8 末尾语气词不推进终点（LCS 忽略尾部未命中）', () => {
     const r = matchForward('今天天气很好 呃', script1, -1)
-    assert(r && r.newIndex === 5 && r.score === 6 / 7 && r.consumedRecTokens === 6, JSON.stringify(r))
+    assert(r && r.newIndex === 5 && near(r.score, 6 / 7) && r.consumedRecTokens === 7, JSON.stringify(r))
+  })
+
+  test('9 ASR 中途吞词仍对齐（真实场景：小模型丢一截字）', () => {
+    // 用户实测：念"今天下午三点，我们在会议室召开"被识别成"今天天三市产品频鼎鼎大家"
+    // 错误率约 40%，LCS 得分 ~0.58 落在候选档（≥ minScore），调用方确认后推进
+    const script7 = tokenizeRecText('今天下午三点 我们在会议室召开产品评审 请大家准时参加')
+    const r = matchForward('今天天三市产品频鼎鼎大家', script7, -1)
+    assert(r && r.newIndex >= 18 && r.score >= 0.5 && r.score < 0.6, JSON.stringify(r))
+    // 现场复现的小九稿件场景（空格 token 占位使 粮@23）
+    const script8 = tokenizeRecText('小九今天早上已经上完了厕所 现在在吃饭 吃的狗粮和鲜食')
+    const r2 = matchForward('玖天天上网现在狗粮', script8, -1)
+    assert(r2 && r2.newIndex === 23 && near(r2.score, 6 / 9), JSON.stringify(r2))
+  })
+
+  test('10 partial 回改不再卡死（全量重算，无消费游标）', () => {
+    const script9 = tokenizeRecText('今天下午三点 我们在会议室召开产品评审')
+    // 第一条 partial 锚定到 三(4)
+    const r1 = matchForward('今天三', script9, -1)
+    assert(r1 && r1.newIndex === 4 && r1.score === 1, JSON.stringify(r1))
+    // partial 回改 今天三→今天天三：老游标方案会永久错位，LCS 全量重算不受影响
+    const r2 = matchForward('今天天三', script9, r1.newIndex)
+    assert(r2 === null || r2.newIndex >= r1.newIndex, '回改后不回退: ' + JSON.stringify(r2))
+    // 后续 partial 补全后继续推进
+    const r3 = matchForward('今天天三点我们在会议室召开', script9, r1.newIndex)
+    assert(r3 && r3.newIndex >= 14 && r3.score >= 0.6, JSON.stringify(r3))
   })
 
   console.log(failures.length ? failures.length + ' test(s) FAILED' : 'All tests passed')
