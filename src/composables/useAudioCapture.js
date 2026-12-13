@@ -66,6 +66,9 @@ export function useAudioCapture() {
       const msg = e.data
       if (msg && msg.type === 'pcm') {
         emitPcm(msg.data)
+      } else if (msg && msg.type === 'stats') {
+        // worklet 自适应增益/门控现场状态（每 ~4s 一条）
+        console.log(`[AudioCapture] 包络 ${msg.env} · 增益 x${msg.gain} · 噪底 ${msg.floor} · ${msg.gated ? '门控中(静音)' : '有语音'}`)
       }
     }
     source.connect(node)
