@@ -678,6 +678,21 @@ export function useVoiceFollow() {
     enterError(m)
   })
 
+  // 收音设备切换（运行中热切换：重启采集，引擎不动）
+  async function setMicDevice(deviceId) {
+    const wasListening = phase.value === 'listening' || phase.value === 'ready'
+    capture.setMicDevice(deviceId)
+    if (wasListening && engineMode.value === 'local') {
+      await capture.stop()
+      try {
+        await capture.start()
+        if (localEngine.state.value === 'ready' && prompting.value) localEngine.start()
+      } catch (e) {
+        enterError(capture.errorMessage.value || '麦克风切换失败')
+      }
+    }
+  }
+
   return {
     enabled,
     engineMode,
@@ -687,12 +702,16 @@ export function useVoiceFollow() {
     phase,
     progress,
     errorMessage,
-    matchedIndex: confirmedIndex, // 确认层（兼容导出名）；新增 previewIndex 预览层
+    matchedIndex: confirmedIndex, // 确认层（兼容导出名）；previewIndex 预览层
     previewIndex,
     followConfidence,
     followState,
     lastRecognized,
     micLevel,
+    micDevices: capture.micDevices,
+    micDeviceId: capture.micDeviceId,
+    setMicDevice,
+    enumerateMics: capture.enumerateMics,
     toggle,
     beginPrompting,
     endPrompting,

@@ -191,10 +191,12 @@ const props = defineProps({
   voiceProgress: { type: Number, default: 0 },
   voiceError: { type: String, default: '' },
   voiceEngine: { type: String, default: 'webspeech' },
-  voiceModelTier: { type: String, default: 'small' }
+  voiceModelTier: { type: String, default: 'small' },
+  voiceMicDevices: { type: Array, default: () => [] },
+  voiceMicDeviceId: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow', 'setVoiceFollowEngine', 'setVoiceModelTier'])
+const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow', 'setVoiceFollowEngine', 'setVoiceModelTier', 'setVoiceMicDevice'])
 
 // 语音跟随状态文案（R6：未启用 / 加载中 x% / 监听中 / 错误原因 + 重试提示）
 const voiceStatusText = computed(() => {
