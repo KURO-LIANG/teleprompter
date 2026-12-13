@@ -125,9 +125,14 @@ const voiceDebugText = computed(() => {
   } else {
     parts.push(info.micLevel != null ? '音量 ' + info.micLevel : '本地离线')
   }
+  if (info.followState) {
+    const stateText = { follow: '跟读中', frozen: '冻结', offscript: '脱稿重锚' }[info.followState] || info.followState
+    parts.push(stateText + (info.followConfidence != null ? ' ' + info.followConfidence : ''))
+  }
   const t = info.text || ''
   parts.push(t.length > 32 ? '…' + t.slice(-32) : (t || '（无识别文本）'))
   parts.push('matched ' + info.matchedIndex)
+  if (info.previewIndex != null && info.previewIndex > (info.matchedIndex || 0)) parts.push('preview ' + info.previewIndex)
   return parts.join(' · ')
 })
 

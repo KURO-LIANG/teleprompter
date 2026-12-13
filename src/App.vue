@@ -54,7 +54,7 @@
         :tokens="tokens"
         :highlightStyle="highlightStyle"
         :readIndex="voiceReadIndex"
-        :voiceTargetIndex="voiceFollow.matchedIndex.value"
+        :voiceTargetIndex="voiceFollow.previewIndex.value"
         :voiceActive="voiceActive"
         :voiceDebugInfo="voiceDebugInfo"
         @positionSettled="voiceFollow.onManualPosition"
@@ -229,10 +229,12 @@ const voiceActive = computed(() => {
   return p === 'listening' || p === 'ready'
 })
 
-// 高亮通道（effectiveReadIndex = max 钩子）：未启用语音时恒为 0，与改动前行为一致
+// 高亮通道（effectiveReadIndex = max 钩子）：未启用语音时恒为 0，与改动前行为一致。
+// 高亮与滚动目标均取 preview 层（最新鲜的语音位置估计，单调不回退）；
+// 确认层 matchedIndex 只作匹配基准与调试显示（prompter 三层位置分离）
 const voiceReadIndex = computed(() => {
   if (!voiceActive.value) return 0
-  const idx = voiceFollow.matchedIndex.value
+  const idx = Math.max(voiceFollow.matchedIndex.value, voiceFollow.previewIndex.value)
   return idx > 0 ? idx : 0
 })
 
@@ -244,6 +246,9 @@ const voiceDebugInfo = computed(() => {
     engine: voiceFollow.engineMode.value,
     text: voiceFollow.lastRecognized.value,
     matchedIndex: voiceFollow.matchedIndex.value,
+    previewIndex: voiceFollow.previewIndex.value,
+    followState: voiceFollow.followState.value,
+    followConfidence: voiceFollow.followConfidence.value != null ? voiceFollow.followConfidence.value.toFixed(2) : null,
     micLevel: isLocal && voiceFollow.micLevel.value != null ? voiceFollow.micLevel.value.toFixed(2) : null
   }
 })
