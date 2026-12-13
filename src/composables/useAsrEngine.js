@@ -1,7 +1,18 @@
 import { ref, onUnmounted } from 'vue'
 
 const WORKER_URL = '/asr-worker.js'
-const MODEL_DIR = '/wasm/'
+
+// 模型档位持久化（4b 阶段）：small 47MB（默认）/ large 189MB（离线可选下载，
+// scripts/fetch-model-large.sh 落位 public/wasm/models-large/）
+const MODEL_TIER_KEY = 'teleprompter.asrModel'
+
+function readModelTier() {
+  try {
+    return localStorage.getItem(MODEL_TIER_KEY) === 'large' ? 'large' : 'small'
+  } catch (e) {
+    return 'small' // 隐私模式等 localStorage 不可用，回默认档
+  }
+}
 
 // loading 期间的模拟进度：渐近逼近 92%，收到真实进度或 ready 后被取代
 const SIMULATE_INTERVAL_MS = 250
@@ -34,6 +45,7 @@ export function useAsrEngine() {
   const state = ref('idle') // idle | loading | ready | listening | error
   const progress = ref(0)
   const errorMessage = ref('')
+  const modelTier = ref(readModelTier()) // 'small' | 'large'
 
   let worker = null
   let partialCallback = null
@@ -110,7 +122,9 @@ export function useAsrEngine() {
     }
   }
 
-  function init() {
+  // init 支持可选参数 { hotwords }（热词全文，任务 4c；档位 tier 走 localStorage，
+  // 不经参数——两条路径不重叠）。modelDir 形态保留在 worker 侧兼容，主线程统一用 tier。
+  function init(opts) {
     if (state.value === 'loading' || state.value === 'ready' || state.value === 'listening') {
       return
     }
@@ -126,7 +140,30 @@ export function useAsrEngine() {
     if (!worker) createWorker()
     state.value = 'loading'
     startSimulatedProgress()
-    worker.postMessage({ type: 'init', modelDir: MODEL_DIR })
+    const o = opts || {}
+    worker.postMessage({
+      type: 'init',
+      tier: modelTier.value,
+      hotwords: typeof o.hotwords === 'string' ? o.hotwords : ''
+    })
+  }
+
+  // 切换模型档位：持久化 localStorage 并同步 ref。ready/listening 时引擎必须
+  // 重建（模型不同），terminate worker 释放已加载模型，状态回 idle；
+  // 返回是否发生档位变化，调用方（useVoiceFollow.setModelTier）据其决定是否
+  // 走 startUp 重新 init 并恢复监听。loading 期间不允许切（UI 已禁用），
+  // 防御性忽略：档位只写 ref/localStorage，不打断进行中的加载。
+  function setModelTier(tier) {
+    const t = tier === 'large' ? 'large' : 'small'
+    const changed = modelTier.value !== t
+    modelTier.value = t
+    try {
+      localStorage.setItem(MODEL_TIER_KEY, t)
+    } catch (e) { /* 忽略持久化失败 */ }
+    if (changed && (state.value === 'ready' || state.value === 'listening')) {
+      destroy()
+    }
+    return changed
   }
 
   function start() {
@@ -174,7 +211,9 @@ export function useAsrEngine() {
     state,
     progress,
     errorMessage,
+    modelTier,
     init,
+    setModelTier,
     start,
     stop,
     destroy,

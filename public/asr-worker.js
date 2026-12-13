@@ -5,6 +5,17 @@
 // 消息协议（与 design.md §4 一致）：
 //   主线程 → Worker:
 //     { type: 'init',  modelDir: '/wasm/' }        初始化引擎（加载 wasm + 模型）
+//     ── init 的三种参数形态（可组合，向后兼容）：
+//       { tier: 'small' | 'large' }               模型档位（默认 small；large =
+//                                                 /wasm/models-large/，需先跑
+//                                                 scripts/fetch-model-large.sh）
+//       { modelDir, tokens }                      显式目录 + tokens 文件名
+//                                                 （tokens 缺省 'tokens.txt'；
+//                                                  与 tier 同时出现时 modelDir 优先）
+//       { hotwords }                              热词文本（多行 '词 :分数'）；非空时写入
+//                                                 虚拟 FS /hotwords.txt 并启用热词，
+//                                                 解码方法自动切换 modified_beam_search
+//                                                 （sherpa-onnx：greedy_search 不支持热词）
 //     { type: 'start' }                            开始监听（建流、接收 pcm）
 //     { type: 'stop' }                             停止监听（InputFinished、释放流）
 //     { type: 'pcm',  data: Float32Array }         16kHz 单声道 float32（buffer transferable，100ms 块）
@@ -59,11 +70,26 @@ var ASR_GLUE = {
 var ASR_SAMPLE_RATE = 16000
 var ASR_PARTIAL_INTERVAL_MS = 200
 
+// 模型档位 → 同源模型目录（4b 阶段）。文件名两档完全一致（fetch-model-large.sh
+// 下载时已归一化），recognizer 配置因此只换目录、结构同构。
+// large 档 = streaming-zipformer-bilingual-zh-en-2023-02-20 int8（189.1MB）。
+var ASR_MODEL_TIERS = {
+  small: '/wasm/models/',
+  large: '/wasm/models-large/'
+}
+var ASR_HOTWORDS_VIRTUAL_PATH = '/hotwords.txt'
+
 var recognizer = null
 var stream = null
 var listening = false
 var runtimeReady = false
 var initRunning = false
+// 已就绪的 Emscripten Module（跨 init 复用：换档位/换热词重建 recognizer 时
+// 不再重复加载 14MB wasm）
+var asrModule = null
+// 当前 recognizer 的 init 签名（modelDir + tokens 名 + 热词文本）。相同签名的
+// 重复 init 直接回 ready（原行为），不同签名先释放旧 recognizer 再重建。
+var initSignature = null
 
 // partial 节流状态
 var lastPartialAt = 0
@@ -79,50 +105,91 @@ function postProgress(percent) {
 }
 
 // ── init：加载 glue → 初始化运行时 → 拉取模型写入 FS → 创建 recognizer ──
-function handleInit() {
-  if (runtimeReady) {
+// 参数形态见文件头协议注释：{ tier } / { modelDir, tokens } / { hotwords } 可组合。
+function handleInit(msg) {
+  var opts = msg || {}
+  var modelDir = typeof opts.modelDir === 'string' && opts.modelDir ? opts.modelDir : ASR_MODEL_TIERS[opts.tier] || ASR_GLUE.modelDir
+  var tokensName = typeof opts.tokens === 'string' && opts.tokens ? opts.tokens : 'tokens.txt'
+  var hotwords = typeof opts.hotwords === 'string' && opts.hotwords.trim() ? opts.hotwords : ''
+
+  var signature = modelDir + '|' + tokensName + '|' + hotwords
+  if (runtimeReady && signature === initSignature) {
+    // 同签名重复 init（如 toggle 重试路径）：引擎已热，直接回 ready（原行为）
     postMessage({ type: 'ready' })
     return
   }
   if (initRunning) return
   initRunning = true
-  initAsync().catch(function (e) {
+  if (runtimeReady) {
+    // 换档位/换热词：先释放旧 recognizer（识别流一并释放），再按新签名重建
+    teardownRecognizer()
+  }
+  initAsync({ modelDir: modelDir, tokensName: tokensName, hotwords: hotwords, signature: signature }).catch(function (e) {
     // 产物缺失（404）/网络失败/FS 异常统一走 initError —— AC5 回退依据
     postInitError('语音引擎初始化失败: ' + (e && e.message ? e.message : e))
   })
 }
 
-async function initAsync() {
-  // 1) 加载脚本（顺序对齐 README：先封装层，后胶水工厂）
-  importScripts(ASR_GLUE.wrapperScript)
-  importScripts(ASR_GLUE.mainScript)
-  if (typeof SherpaOnnx !== 'function') {
-    throw new Error('胶水未定义 SherpaOnnx 工厂函数: ' + ASR_GLUE.mainScript)
+// 释放识别流与 recognizer（换签名重建前调用；组件空闲时可能什么都不存在）
+function teardownRecognizer() {
+  listening = false
+  lastPartialText = ''
+  lastPartialAt = 0
+  if (stream) {
+    try { stream.inputFinished() } catch (e) { /* 忽略收尾异常 */ }
+    try { stream.free() } catch (e) { /* 忽略释放异常 */ }
+    stream = null
   }
-  postProgress(2)
+  if (recognizer) {
+    try { recognizer.free() } catch (e) { /* 忽略释放异常 */ }
+    recognizer = null
+  }
+  runtimeReady = false
+  initSignature = null
+}
 
-  // 2) 初始化运行时（await 后 FS 就绪）
-  var Module = await SherpaOnnx({
-    // .wasm 与 glue 同目录；显式指定避免依赖 worker 内 scriptDirectory 推断
-    locateFile: function (path) {
-      return ASR_GLUE.wasmDir + path
-    },
-    print: function (text) {
-      console.log('[sherpa-onnx]', text)
-    },
-    printErr: function (text) {
-      console.warn('[sherpa-onnx]', text)
+async function initAsync(opts) {
+  // 1) 加载脚本（顺序对齐 README：先封装层，后胶水工厂）；Module 跨 init 复用
+  if (!asrModule) {
+    importScripts(ASR_GLUE.wrapperScript)
+    importScripts(ASR_GLUE.mainScript)
+    if (typeof SherpaOnnx !== 'function') {
+      throw new Error('胶水未定义 SherpaOnnx 工厂函数: ' + ASR_GLUE.mainScript)
     }
-  })
+    postProgress(2)
+
+    // 2) 初始化运行时（await 后 FS 就绪）
+    asrModule = await SherpaOnnx({
+      // .wasm 与 glue 同目录；显式指定避免依赖 worker 内 scriptDirectory 推断
+      locateFile: function (path) {
+        return ASR_GLUE.wasmDir + path
+      },
+      print: function (text) {
+        console.log('[sherpa-onnx]', text)
+      },
+      printErr: function (text) {
+        console.warn('[sherpa-onnx]', text)
+      }
+    })
+  }
+  var Module = asrModule
   postProgress(5)
 
   // 3) 拉取模型写入虚拟 FS（按字节聚合进度：5% → 100%）
-  var names = ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt']
+  // src = 同源 URL 文件名；virtual = 写入 FS 根的文件名（tokens 统一为
+  // tokens.txt，与 buildRecognizerConfig 的 virtualPaths.tokens 对应）
+  var modelDir = opts.modelDir
+  var files = [
+    { src: 'encoder.int8.onnx', virtual: 'encoder.int8.onnx' },
+    { src: 'decoder.int8.onnx', virtual: 'decoder.int8.onnx' },
+    { src: 'joiner.int8.onnx', virtual: 'joiner.int8.onnx' },
+    { src: opts.tokensName, virtual: 'tokens.txt' }
+  ]
   var totals = {}
   var receivedAll = 0
   var totalAll = 0
-  names.forEach(function (n) {
-    totals[n] = { received: 0, total: 0 }
+  files.forEach(function (f) {
+    totals[f.src] = { received: 0, total: 0 }
   })
 
   function reportModelProgress() {
@@ -131,14 +198,18 @@ async function initAsync() {
     }
   }
 
-  for (var i = 0; i < names.length; i++) {
-    var name = names[i]
-    var res = await fetch(ASR_GLUE.modelDir + name)
+  for (var i = 0; i < files.length; i++) {
+    var file = files[i]
+    var res = await fetch(modelDir + file.src)
     if (!res.ok) {
-      throw new Error('模型文件加载失败: ' + ASR_GLUE.modelDir + name + ' (HTTP ' + res.status + ')')
+      // large 档模型是离线可选下载（约 190MB），缺文件时给出可执行的自救指引
+      var hint = modelDir === ASR_MODEL_TIERS.large
+        ? '。大模型档尚未下载，请先运行 scripts/fetch-model-large.sh'
+        : ''
+      throw new Error('模型文件加载失败: ' + modelDir + file.src + ' (HTTP ' + res.status + ')' + hint)
     }
     var total = Number(res.headers.get('content-length') || 0)
-    totals[name].total = total
+    totals[file.src].total = total
     totalAll += total
 
     var reader = res.body.getReader()
@@ -147,23 +218,30 @@ async function initAsync() {
       var chunk = await reader.read()
       if (chunk.done) break
       chunks.push(chunk.value)
-      totals[name].received += chunk.value.length
+      totals[file.src].received += chunk.value.length
       receivedAll += chunk.value.length
       reportModelProgress()
     }
 
-    var buf = new Uint8Array(totals[name].received)
+    var buf = new Uint8Array(totals[file.src].received)
     var offset = 0
     chunks.forEach(function (c) {
       buf.set(c, offset)
       offset += c.length
     })
-    Module.FS.writeFile('/' + name, buf)
+    Module.FS.writeFile('/' + file.virtual, buf)
   }
   reportModelProgress()
 
-  // 4) 创建 recognizer（配置模板与 README 一致）
-  recognizer = createOnlineRecognizer(Module, buildRecognizerConfig())
+  // 3.5) 热词写入虚拟 FS（创建时启用；glue 无运行时 setHotwords 导出，
+  // 仅支持创建时 config.hotwordsFile/hotwordsScore，见 sherpa-onnx-asr.js 源码）
+  if (opts.hotwords) {
+    Module.FS.writeFile(ASR_HOTWORDS_VIRTUAL_PATH, new TextEncoder().encode(opts.hotwords))
+  }
+
+  // 4) 创建 recognizer（配置模板与 README 一致；热词存在时切换 modified_beam_search）
+  recognizer = createOnlineRecognizer(Module, buildRecognizerConfig(opts.hotwords ? ASR_HOTWORDS_VIRTUAL_PATH : ''))
+  initSignature = opts.signature
   runtimeReady = true
   initRunning = false
   postProgress(100)
@@ -173,7 +251,10 @@ async function initAsync() {
 
 // 整体替换官方默认配置（假设 4）。字段与官方 sherpa-onnx-asr.js 的
 // recognizerConfig 默认值一一对应，便于后续核对；模型路径指向虚拟 FS 根。
-function buildRecognizerConfig() {
+// hotwordsFile 非空时：解码方法必须为 modified_beam_search（wasm 二进制内含
+// "Please use --decoding-method=modified_beam_search if you provide --hotwords-file"
+// 检查，greedy_search + 热词会被 C 端拒绝），代价是多路径解码、CPU 占用上升。
+function buildRecognizerConfig(hotwordsFile) {
   var p = ASR_GLUE.virtualPaths
   return {
     featConfig: { sampleRate: ASR_SAMPLE_RATE, featureDim: 80 },
@@ -191,7 +272,7 @@ function buildRecognizerConfig() {
       modelingUnit: 'cjkchar',
       bpeVocab: ''
     },
-    decodingMethod: 'greedy_search',
+    decodingMethod: hotwordsFile ? 'modified_beam_search' : 'greedy_search',
     maxActivePaths: 4,
     enableEndpoint: 1,
     rule1MinTrailingSilence: 2.4,
@@ -199,7 +280,7 @@ function buildRecognizerConfig() {
     // （换气/思考）过于激进，会重置识别流丢失上下文（AC2 英文尾段未跟随诱因）
     rule2MinTrailingSilence: 2.0,
     rule3MinUtteranceLength: 20,
-    hotwordsFile: '',
+    hotwordsFile: hotwordsFile || '',
     hotwordsScore: 1.5,
     ctcFstDecoderConfig: { graph: '', maxActive: 3000 },
     ruleFsts: '',
@@ -309,7 +390,7 @@ onmessage = function (e) {
   if (!msg || !msg.type) return
   switch (msg.type) {
     case 'init':
-      handleInit()
+      handleInit(msg)
       break
     case 'start':
       handleStart()

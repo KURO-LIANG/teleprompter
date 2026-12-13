@@ -95,6 +95,19 @@
             <option value="local">本地离线识别（47MB 模型）</option>
           </select>
         </div>
+        <!-- 本地模型档位（4b 阶段）：仅本地引擎时显示；large 档为离线可选下载，
+             未下载时 worker initError 会提示先运行 scripts/fetch-model-large.sh -->
+        <div v-if="voiceEngine === 'local'" class="voice-engine-row">
+          <select
+            class="voice-engine-select"
+            :value="voiceModelTier"
+            :disabled="voicePhase === 'loading'"
+            @change="$emit('setVoiceModelTier', $event.target.value)"
+          >
+            <option value="small">本地模型：小（47MB，加载快）</option>
+            <option value="large">本地模型：大（190MB，更准，需先下载）</option>
+          </select>
+        </div>
         <div class="voice-status" :class="{ active: voicePhase === 'listening', ready: voicePhase === 'ready', error: voicePhase === 'error' }">
           {{ voiceStatusText }}
         </div>
@@ -177,10 +190,11 @@ const props = defineProps({
   voicePhase: { type: String, default: 'off' },
   voiceProgress: { type: Number, default: 0 },
   voiceError: { type: String, default: '' },
-  voiceEngine: { type: String, default: 'webspeech' }
+  voiceEngine: { type: String, default: 'webspeech' },
+  voiceModelTier: { type: String, default: 'small' }
 })
 
-const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow', 'setVoiceFollowEngine'])
+const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow', 'setVoiceFollowEngine', 'setVoiceModelTier'])
 
 // 语音跟随状态文案（R6：未启用 / 加载中 x% / 监听中 / 错误原因 + 重试提示）
 const voiceStatusText = computed(() => {
