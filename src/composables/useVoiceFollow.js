@@ -73,10 +73,10 @@ export function useVoiceFollow() {
   // ── partial → 尾部锚定 LCS 匹配 ──
   // partial 是累积文本且会回改前缀（今天三→今天天），所以每次只用**最新鲜的
   // 尾部 K 个 token** 在 baseline 之后的窗口内做 LCS 对齐。两档接受：
-  //   score ≥ 0.6  立即推进
-  //   0.45~0.6     候选：同一位置（±6 内）连续 2 条 partial 提案才推进
+  //   score ≥ 0.55 立即推进
+  //   0.45~0.55    候选：同一位置（±6 内）连续 2 条 partial 提案才推进
   // （时间一致性平滑：真实朗读持续提案同一处，随机垃圾提案分散不会累积）
-  const MATCH_TAIL_TOKENS = 8
+  const MATCH_TAIL_TOKENS = 10
   let pending = null // { index, count }
 
   function clearPending() {

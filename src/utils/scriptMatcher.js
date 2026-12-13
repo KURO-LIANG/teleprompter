@@ -3,7 +3,7 @@
 
 export const DEFAULT_MATCH_OPTIONS = {
   window: 120,
-  threshold: 0.6,
+  threshold: 0.55,
   minScore: 0.45,
   minRecLen: 2
 }
