@@ -6,11 +6,27 @@ const WORKER_URL = '/asr-worker.js'
 // scripts/fetch-model-large.sh 落位 public/wasm/models-large/）
 const MODEL_TIER_KEY = 'teleprompter.asrModel'
 
+// 返回用户显式选择的档位；未选择（或 localStorage 不可用）返回 null = 自动档。
+// 自动档在 init 时探测大模型是否已下载（见 resolveTier）。
 function readModelTier() {
   try {
-    return localStorage.getItem(MODEL_TIER_KEY) === 'large' ? 'large' : 'small'
+    const v = localStorage.getItem(MODEL_TIER_KEY)
+    return v === 'large' || v === 'small' ? v : null
   } catch (e) {
-    return 'small' // 隐私模式等 localStorage 不可用，回默认档
+    return null
+  }
+}
+
+const LARGE_PROBE_URL = '/wasm/models-large/decoder.int8.onnx'
+
+// 自动档：190MB 大模型已下载（scripts/fetch-model-large.sh）就用它，否则回 small。
+// 实测低电平/有底噪的麦克风下 small 档几乎出不了可用文本，large 档能整句识别。
+async function resolveTier() {
+  try {
+    const res = await fetch(LARGE_PROBE_URL, { method: 'HEAD', cache: 'force-cache' })
+    return res.ok ? 'large' : 'small'
+  } catch (e) {
+    return 'small'
   }
 }
 
@@ -45,7 +61,8 @@ export function useAsrEngine() {
   const state = ref('idle') // idle | loading | ready | listening | error
   const progress = ref(0)
   const errorMessage = ref('')
-  const modelTier = ref(readModelTier()) // 'small' | 'large'
+  const modelTier = ref(readModelTier() || 'small') // 'small' | 'large'
+  let tierChosen = readModelTier() !== null // 用户是否显式选过档位
 
   let worker = null
   let partialCallback = null
@@ -92,7 +109,6 @@ export function useAsrEngine() {
           state.value = 'error'
           break
         case 'partial':
-          console.log('[asr-worker][dbg] 引擎收到partial state=' + state.value + ' cb=' + !!partialCallback)
           if (partialCallback && state.value === 'listening') {
             partialCallback(msg.text || '')
           }
@@ -104,7 +120,6 @@ export function useAsrEngine() {
           }
           break
         case 'status':
-          console.log('[asr-worker][dbg] status→' + msg.state + ' 当前=' + state.value)
           if (msg.state === 'listening' && state.value !== 'error') {
             state.value = 'listening'
           } else if (msg.state === 'ready' && state.value === 'listening') {
@@ -126,7 +141,7 @@ export function useAsrEngine() {
 
   // init 支持可选参数 { hotwords }（热词全文，任务 4c；档位 tier 走 localStorage，
   // 不经参数——两条路径不重叠）。modelDir 形态保留在 worker 侧兼容，主线程统一用 tier。
-  function init(opts) {
+  async function init(opts) {
     if (state.value === 'loading' || state.value === 'ready' || state.value === 'listening') {
       return
     }
@@ -143,9 +158,13 @@ export function useAsrEngine() {
     state.value = 'loading'
     startSimulatedProgress()
     const o = opts || {}
+    const tier = tierChosen ? modelTier.value : await resolveTier()
+    // 等待探测期间可能已被 destroy / 取消（state 离开 loading）
+    if (state.value !== 'loading' || !worker) return
+    modelTier.value = tier
     worker.postMessage({
       type: 'init',
-      tier: modelTier.value,
+      tier,
       hotwords: typeof o.hotwords === 'string' ? o.hotwords : ''
     })
   }
@@ -157,6 +176,7 @@ export function useAsrEngine() {
   // 防御性忽略：档位只写 ref/localStorage，不打断进行中的加载。
   function setModelTier(tier) {
     const t = tier === 'large' ? 'large' : 'small'
+    tierChosen = true
     const changed = modelTier.value !== t
     modelTier.value = t
     try {
@@ -175,7 +195,6 @@ export function useAsrEngine() {
   }
 
   function stop() {
-    console.log('[asr-worker][dbg] engine.stop() 调用, 当前 state=' + state.value, new Error().stack.split('\n').slice(2, 5).join(' <- '))
     if (state.value !== 'listening' || !worker) return
     state.value = 'ready'
     worker.postMessage({ type: 'stop' })
@@ -202,7 +221,9 @@ export function useAsrEngine() {
       worker.terminate()
       worker = null
     }
-    partialCallback = null
+    // 注意：不清 partialCallback。onPartial 由调用方在创建时注册一次，
+    // destroy 会在关闭重开/出错重试/换稿重建热词/切模型档位时反复触发，
+    // 清掉后新 worker 的识别结果将无人接收（表现为"之后再无识别"）。
     state.value = 'idle'
     progress.value = 0
     errorMessage.value = ''

@@ -79,11 +79,10 @@ class PcmDownsamplerProcessor extends AudioWorkletProcessor {
     }
     const gain = this.gain
 
-    // 每 ~2s 向主线程回一条统计（env/gain/门控/噪底），控制台可见，便于现场诊断
-    if (++this.statsBlock % 375 === 0) {
-      console.log('[asr-worker][worklet-dbg] env=' + this.env.toFixed(4) + ' peak=' + this.peak.toFixed(4) + ' gain=x' + this.gain.toFixed(1) + ' gated=' + gated)
-    }
-    if ((this.statsBlock2 = (this.statsBlock2 || 0) + 1) >= 1500) {
+    // 每隔 1500 个渲染块（128 采样/块 @48k ≈ 4s）向主线程回一条统计
+    // （env/gain/门控/噪底），控制台可见，便于现场诊断。计数必须归零：
+    // 曾经漏归零 → 之后每个渲染块都 post 一条，主线程 console.log 被刷满
+    if ((this.statsBlock = (this.statsBlock || 0) + 1) >= 1500) {
       this.statsBlock = 0
       this.port.postMessage({
         type: 'stats',
