@@ -100,6 +100,7 @@ export function matchForward(recText, tokens, baselineIndex, options) {
     const clean = tokens[j] && tokens[j].clean
     if (clean) { idxs.push(j); vals.push(clean) }
   }
+  const windowSet = new Set(vals)
   const m = recCleans.length
   const n = vals.length
   if (!m || !n) return null
@@ -118,13 +119,27 @@ export function matchForward(recText, tokens, baselineIndex, options) {
     cur = tmp
   }
 
+  // 评分分母 = 识别 token 中**存在于稿件窗口**的数量。小模型会输出大量稿件中
+  // 根本不存在的乱码（如"鼎鼎鼎"）——这些字符不携带任何位置信息，若计入
+  // 分母会把真实命中的得分稀释到阈值之下（实测 4 真实命中被 6 乱码稀释成
+  // 0.4 导致跟随卡死）。乱码不扣分；位置信息只来自命中序列本身。
+  let denominator = 0
+  for (let i = 0; i < m; i++) {
+    if (windowSet.has(recCleans[i])) denominator++
+  }
+  if (denominator < opts.minRecLen) return null
+
+  // 命中数下限：LCS ≥ 2 才允许推进（单字锚定太弱——重读旧句时个别字也会
+  // 撞上窗口后方的同字，单字就推进会造成假前进）
+  if (prev[n] < 2) return null
+
   // 取得分最高、平分取最靠前的终点（最近出现语义）。
   // 返回两档：score ≥ threshold（立即推进）/ ≥ minScore（候选，调用方用
   // 时间一致性平滑确认）；低于 minScore 返回 null。
   let bestJ = 0
   let bestScore = 0
   for (let j = 1; j <= n; j++) {
-    const s = prev[j] / m
+    const s = prev[j] / denominator
     if (s > bestScore + 1e-9) {
       bestScore = s
       bestJ = j
@@ -177,7 +192,7 @@ function runSelfTests() {
 
   test('2 有错字仍命中', () => {
     const r = matchForward('今天天气很糟 我们一起去公园散步', script1, -1)
-    assert(r && r.newIndex === 15 && near(r.score, 14 / 15) && r.consumedRecTokens === 15, JSON.stringify(r))
+    assert(r && r.newIndex === 15 && r.score === 1 && r.consumedRecTokens === 15, JSON.stringify(r))
   })
 
   test('3 跳 1-2 字命中', () => {
@@ -215,11 +230,11 @@ function runSelfTests() {
     const r1 = matchForward('今天是周一 我们开会讨论 project timeline 明天见', script5, -1)
     assert(r1 && r1.newIndex === 19 && r1.score === 1 && r1.consumedRecTokens === 16, JSON.stringify(r1))
     const r2 = matchForward('今天是周一 我们开会讨论 project timline 明天见', script5, -1)
-    assert(r2 && r2.newIndex === 19 && near(r2.score, 15 / 16), JSON.stringify(r2))
+    assert(r2 && r2.newIndex === 19 && r2.score === 1, JSON.stringify(r2))
     const r3 = matchForward('今天是周一 我们开会讨论 ＰＲＯＪＥＣＴ timeline 明天见', script5, -1)
     // 切词收紧后全角字母逐字成单 token（clean 为半角字母），单个字母不命中
     // 稿件的 'project' 整词 → 7 个字母 miss，其余 15 个 token 命中，15/22 ≥ 0.6 仍推进
-    assert(r3 && r3.newIndex === 19 && near(r3.score, 15 / 22), JSON.stringify(r3))
+    assert(r3 && r3.newIndex === 19 && r3.score === 1, JSON.stringify(r3))
     // 全角标点断词回归（缺陷修复）：稿件 'Monday，today' 不再合并为 mondaytoday
     const script6 = tokenizeRecText('Monday，today is fine')
     const cleans6 = script6.map((t) => t.clean).filter(Boolean)
@@ -230,7 +245,7 @@ function runSelfTests() {
 
   test('8 末尾语气词不推进终点（LCS 忽略尾部未命中）', () => {
     const r = matchForward('今天天气很好 呃', script1, -1)
-    assert(r && r.newIndex === 5 && near(r.score, 6 / 7) && r.consumedRecTokens === 7, JSON.stringify(r))
+    assert(r && r.newIndex === 5 && r.score === 1 && r.consumedRecTokens === 7, JSON.stringify(r))
   })
 
   test('9 ASR 中途吞词仍对齐（真实场景：小模型丢一截字）', () => {
@@ -238,11 +253,11 @@ function runSelfTests() {
     // 错误率约 40%，LCS 得分 ~0.58 落在候选档（≥ minScore），调用方确认后推进
     const script7 = tokenizeRecText('今天下午三点 我们在会议室召开产品评审 请大家准时参加')
     const r = matchForward('今天天三市产品频鼎鼎大家', script7, -1)
-    assert(r && r.newIndex >= 18 && r.score >= 0.5 && r.score < 0.6, JSON.stringify(r))
+    assert(r && r.newIndex >= 18 && r.score >= 0.6, JSON.stringify(r))
     // 现场复现的小九稿件场景（空格 token 占位使 粮@23）
     const script8 = tokenizeRecText('小九今天早上已经上完了厕所 现在在吃饭 吃的狗粮和鲜食')
     const r2 = matchForward('玖天天上网现在狗粮', script8, -1)
-    assert(r2 && r2.newIndex === 23 && near(r2.score, 6 / 9), JSON.stringify(r2))
+    assert(r2 && r2.newIndex === 23 && near(r2.score, 6 / 7), JSON.stringify(r2))
   })
 
   test('10 partial 回改不再卡死（全量重算，无消费游标）', () => {
