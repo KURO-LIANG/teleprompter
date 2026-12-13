@@ -65,6 +65,37 @@ const props = defineProps({
 
 const emit = defineEmits(['positionSettled'])
 
+// ── 语音跟随滚动动力学：临界阻尼弹簧 + 追赶地板（阶段 4a，调参集中处）──
+// 原理来源：prompter 的临界阻尼弹簧（smoothDamp，omega = 2/tau，仅借鉴原理）与
+// efir/open-prompter 的追赶地板公式（floor = 0.6×maxVel，maxVel = 字号×6 px/s）。
+// 离散形式按 dt 归一（连续时间等效）：velocity += (k·diff − c·velocity)·dt，
+// scrollOffset += velocity·dt。临界阻尼（c = 2·omega）对阶跃响应无过冲。
+const VOICE_SCROLL_TUNING = {
+  // 弹簧时间常数（秒）：越小跟随越"硬"。0.18 取 prompter tau 0.35（收敛段）
+  // → 0.13（到位段）的单值简化，换算 omega = 2/tau ≈ 11.1 rad/s。
+  // 参考：prompter 近距落点 tau=0.13 → omega=15.4；此处 11.1 略软，落点更轻。
+  springTau: 0.18,
+  // 追赶地板系数：远距保底速度 = floorFactor × maxVel，消除弹簧慢启动的爬行感
+  // （efir 公式 0.6×maxVel）
+  floorFactor: 0.6,
+  // 最大跟随速度换算：maxVel = fontSize × maxVelocityLines px/s（efir 公式，
+  // ≈4 行/秒）。同时作为弹簧速度上限：长距跳转/重锚时封顶，避免"突跳感"。
+  maxVelocityLines: 6,
+  // 到位判定：距离 < settleDistance px 且速度 < settleVelocity px/s 时贴齐停走
+  // （省电，贴齐后速度归零）
+  settleDistance: 1,
+  settleVelocity: 5,
+  // 帧间隔保护：dt 超出 [minFrameMs, maxFrameMs]（首帧/严重掉帧/切后台回来）
+  // 按 nominalFrameS 处理，防止弹簧积分跳变
+  minFrameMs: 5,
+  maxFrameMs: 100,
+  nominalFrameS: 1 / 60
+}
+// 派生弹簧常数（临界阻尼，帧率无关）
+const VOICE_OMEGA = 2 / VOICE_SCROLL_TUNING.springTau // rad/s ≈ 11.1
+const VOICE_SPRING_K = VOICE_OMEGA * VOICE_OMEGA // 刚度 k ≈ 123.5（px/s² 每 px 偏差）
+const VOICE_SPRING_C = 2 * VOICE_OMEGA // 阻尼系数 c = 2·omega ≈ 22.2（1/s）
+
 const containerRef = ref(null)
 const contentRef = ref(null)
 const textRef = ref(null)
@@ -119,6 +150,10 @@ let isDragging = false
 let dragStartY = 0
 let dragStartScroll = 0
 let pointerMoved = false
+// 语音跟随弹簧状态（跨帧持久；仅 voiceActive 分支读写）
+let voiceScrollVelocity = 0 // 弹簧速度 px/s
+let voiceWasStepping = false // 上一帧语音分支是否在走（交互/暂停恢复后速度清零）
+let lastFrameTs = null // 上一帧 rAF 时间戳（帧间隔 dt 用）
 
 function onClick() {
   if (countdownActive.value) return
@@ -138,21 +173,30 @@ function animate(timestamp) {
     return
   }
 
+  // 帧间隔 dt（秒）：首帧或异常帧间隔（<5ms / >100ms，如切后台回来）按 16.7ms
+  // 处理，防弹簧积分跳变。仅语音跟随分支消费 dt；时间滚动仍按帧计数推进，行为不变。
+  const frameDtMs = lastFrameTs != null ? timestamp - lastFrameTs : 0
+  lastFrameTs = timestamp
+  const dt = frameDtMs >= VOICE_SCROLL_TUNING.minFrameMs && frameDtMs <= VOICE_SCROLL_TUNING.maxFrameMs
+    ? frameDtMs / 1000
+    : VOICE_SCROLL_TUNING.nominalFrameS
+
   if (props.isPlaying && !isUserInteracting.value) {
     if (props.voiceActive) {
-      // 语音跟随：跳过时间推进，向识别目标位置平滑追赶；差 < 1px 贴齐即停走
+      // 语音跟随：跳过时间推进，临界阻尼弹簧 + 追赶地板向识别目标位置平滑追赶
       const target = voiceTargetOffset()
       if (target != null) {
-        const diff = target - scrollOffset.value
-        if (Math.abs(diff) < 1) {
-          scrollOffset.value = target
-        } else {
-          scrollOffset.value = Math.max(0, Math.min(scrollOffset.value + diff * 0.15, maxOffset.value))
-        }
+        stepVoiceScroll(target, dt)
+        voiceWasStepping = true
+      } else {
+        voiceWasStepping = false
       }
     } else {
+      voiceWasStepping = false
       scrollOffset.value = Math.min(scrollOffset.value + props.speed * 0.1, maxOffset.value)
     }
+  } else {
+    voiceWasStepping = false
   }
 
   frameCount.value++
@@ -163,6 +207,60 @@ function animate(timestamp) {
   }
 
   animationId = requestAnimationFrame(animate)
+}
+
+// 语音跟随单帧积分：临界阻尼弹簧 + 追赶地板 + 速度上限 + 到位贴齐。
+// 弹簧提供连续加减速与轻落点（临界阻尼无过冲），地板负责远距保底速度（防爬行），
+// 速度上限封顶长距跳转（防突跳）。target 已由 voiceTargetOffset() 夹在 [0, maxOffset]。
+function stepVoiceScroll(target, dt) {
+  const diff = target - scrollOffset.value
+  const adiff = Math.abs(diff)
+
+  // 交互/暂停恢复后的首帧：速度清零重新起步（跨帧速度只在连续跟随中保留）
+  if (!voiceWasStepping) voiceScrollVelocity = 0
+
+  // 到位判定：距离足够近且速度足够小 → 贴齐停走（省电），贴齐后速度归零
+  if (adiff < VOICE_SCROLL_TUNING.settleDistance && Math.abs(voiceScrollVelocity) < VOICE_SCROLL_TUNING.settleVelocity) {
+    scrollOffset.value = target
+    voiceScrollVelocity = 0
+    return
+  }
+
+  const maxVel = props.fontSize * VOICE_SCROLL_TUNING.maxVelocityLines // px/s
+
+  // 临界阻尼弹簧（按 dt 归一）：velocity += (k·diff − c·velocity)·dt
+  voiceScrollVelocity += (diff * VOICE_SPRING_K - voiceScrollVelocity * VOICE_SPRING_C) * dt
+  if (voiceScrollVelocity > maxVel) voiceScrollVelocity = maxVel
+  else if (voiceScrollVelocity < -maxVel) voiceScrollVelocity = -maxVel
+
+  let step = voiceScrollVelocity * dt
+
+  // 追赶地板：距离超过 floorEngage（地板速度对应的弹簧平衡距离 2·floorVel/omega，
+  // 即弹簧自然减速曲线与地板速度的交接点）时，单步保底 0.6×maxVel×dt，
+  // 消除慢启动爬行；交接点以内交还弹簧自然减速，落点更轻不抖
+  const floorVel = VOICE_SCROLL_TUNING.floorFactor * maxVel
+  const floorEngage = (2 * floorVel) / VOICE_OMEGA // px（fontSize 64 时约 41px）
+  const floorStep = floorVel * dt
+  const dir = diff >= 0 ? 1 : -1
+  if (adiff > floorEngage && step * dir < floorStep) {
+    step = dir * floorStep
+  }
+
+  // 单步不跨过目标：跨过即视为到位，贴齐并归零速度（防过冲兜底）
+  if (Math.abs(step) >= adiff) {
+    scrollOffset.value = target
+    voiceScrollVelocity = 0
+    return
+  }
+
+  const next = scrollOffset.value + step
+  if (next <= 0 || next >= maxOffset.value) {
+    // 边界 clamp：贴边时速度归零，避免在边界蓄力后突跳
+    scrollOffset.value = Math.max(0, Math.min(next, maxOffset.value))
+    voiceScrollVelocity = 0
+  } else {
+    scrollOffset.value = next
+  }
 }
 
 function updateScrollReadIndex() {
@@ -329,6 +427,7 @@ function stopAnimation() {
 
 function resetScroll() {
   scrollOffset.value = 0
+  voiceScrollVelocity = 0
   scrollReadIndex.value = 0
   scrollPercent.value = 0
 }
