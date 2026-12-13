@@ -95,6 +95,16 @@
             <option value="local">本地离线识别（47MB 模型）</option>
           </select>
         </div>
+        <div v-if="voiceMicDevices.length" class="voice-engine-row">
+          <select
+            class="voice-engine-select"
+            :value="voiceMicDeviceId"
+            @change="$emit('setVoiceMicDevice', $event.target.value)"
+          >
+            <option value="">收音设备：系统默认</option>
+            <option v-for="d in voiceMicDevices" :key="d.deviceId" :value="d.deviceId">{{ d.label }}</option>
+          </select>
+        </div>
         <!-- 本地模型档位（4b 阶段）：仅本地引擎时显示；large 档为离线可选下载，
              未下载时 worker initError 会提示先运行 scripts/fetch-model-large.sh -->
         <div v-if="voiceEngine === 'local'" class="voice-engine-row">
