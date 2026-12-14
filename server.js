@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const isDev = process.argv.includes('--dev')
-const PORT = 3000
+const PORT = process.env.PORT || 3000
 const DIST_DIR = path.join(__dirname, 'dist')
 
 const rooms = new Map()
@@ -64,7 +64,10 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
-  '.json': 'application/json'
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
+  '.txt': 'text/plain; charset=utf-8'
 }
 
 function serveStatic(req, res) {
@@ -73,7 +76,16 @@ function serveStatic(req, res) {
   const ext = path.extname(filePath)
 
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' })
+    const headers = {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Length': fs.statSync(filePath).size
+    }
+    // /wasm/*（模型/wasm 产物 ≈60MB）入库即随版本发布、内容不可变，
+    // immutable 长缓存保证二次访问命中浏览器缓存（AC6）；其余路径保持现状
+    if (parsed.pathname.startsWith('/wasm/')) {
+      headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    }
+    res.writeHead(200, headers)
     fs.createReadStream(filePath).pipe(res)
     return true
   }

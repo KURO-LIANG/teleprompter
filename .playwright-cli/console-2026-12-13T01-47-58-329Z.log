@@ -1,0 +1,28 @@
+[     119ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[     121ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5199/favicon.ico:0
+[    1123ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[    3127ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[    7129ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   15132ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   21359ms] [LOG] [AudioCapture] 收音模式: 原始（浏览器降噪/回声消除已关闭） {autoGainControl: false, channelCount: 2, deviceId: default, echoCancellation: false, groupId: 4b52d5a9ae65ba8ba10aeffa93270078c1459fae47e99a4e7c77ca11c2b2a266} @ http://localhost:5199/src/composables/useAudioCapture.js:121
+[   25139ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   25434ms] [LOG] [AudioCapture] 包络 0.0109 · 增益 x12.8 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   29434ms] [LOG] [AudioCapture] 包络 0.016 · 增益 x7.2 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   33434ms] [LOG] [AudioCapture] 包络 0.0292 · 增益 x3.9 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   34856ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   34967ms] [LOG] [AudioCapture] 收音模式: 原始（浏览器降噪/回声消除已关闭） {autoGainControl: false, channelCount: 2, deviceId: default, echoCancellation: false, groupId: 53a2a9d18a08b9d5e914a910882116cf1e73a874d4b6907c93ab6c2ac86d0724} @ http://localhost:5199/src/composables/useAudioCapture.js:121
+[   35858ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   37863ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   39018ms] [LOG] [AudioCapture] 包络 0.0045 · 增益 x23.9 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   41867ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   42499ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   42606ms] [LOG] [AudioCapture] 收音模式: 原始（浏览器降噪/回声消除已关闭） {autoGainControl: false, channelCount: 2, deviceId: default, echoCancellation: false, groupId: 4ac95b84f34da8134cf940401c6034834ce529d1306f2e1b45c8cdaecee97ab4} @ http://localhost:5199/src/composables/useAudioCapture.js:121
+[   43504ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   45509ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   46657ms] [LOG] [AudioCapture] 包络 0.0051 · 增益 x22.5 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   49513ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   50657ms] [LOG] [AudioCapture] 包络 0.019 · 增益 x6.1 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   54657ms] [LOG] [AudioCapture] 包络 0.0042 · 增益 x24 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   57517ms] [ERROR] WebSocket connection to 'ws://localhost:3000/?room=8711' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://localhost:5199/src/composables/useWebSocket.js:71
+[   58657ms] [LOG] [AudioCapture] 包络 0.0065 · 增益 x22 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70
+[   62657ms] [LOG] [AudioCapture] 包络 0.0037 · 增益 x24 · 噪底 0.0005 · 有语音 @ http://localhost:5199/src/composables/useAudioCapture.js:70

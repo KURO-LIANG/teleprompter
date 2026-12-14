@@ -16,6 +16,17 @@
         :activeScriptId="activeScriptId"
         :modalVisible="modalVisible"
         :editingScript="editingScript"
+        :voicePhase="voiceFollow.phase.value"
+        :voiceProgress="voiceFollow.progress.value"
+        :voiceError="voiceFollow.errorMessage.value"
+        :voiceEngine="voiceFollow.engineMode.value"
+        :voiceMicDevices="voiceFollow.micDevices.value"
+        :voiceMicDeviceId="voiceFollow.micDeviceId.value"
+        :voiceModelTier="voiceFollow.modelTier.value"
+        @setVoiceFollowEngine="voiceFollow.setEngineMode"
+        @setVoiceMicDevice="voiceFollow.setMicDevice"
+        @setVoiceModelTier="voiceFollow.setModelTier"
+        @toggleVoiceFollow="voiceFollow.toggle()"
         @update:fontSize="fontSize = $event"
         @update:speed="speed = $event"
         @update:isMirrored="isMirrored = $event"
@@ -45,6 +56,11 @@
         :countdown="countdown"
         :tokens="tokens"
         :highlightStyle="highlightStyle"
+        :readIndex="voiceReadIndex"
+        :voiceTargetIndex="voiceFollow.previewIndex.value"
+        :voiceActive="voiceActive"
+        :voiceDebugInfo="voiceDebugInfo"
+        @positionSettled="voiceFollow.onManualPosition"
       />
 
       <div v-if="mode === 'prompting'" class="floating-controls">
@@ -54,6 +70,16 @@
         </button>
         <button class="float-btn" @click.stop="stopPrompting" title="停止">
           <svg viewBox="0 0 24 24" class="btn-icon"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>
+        </button>
+        <button
+          class="float-btn mic-btn"
+          :class="'mic-' + voiceFollow.phase.value"
+          :title="micButtonTitle"
+          :aria-label="micButtonTitle"
+          @click.stop="voiceFollow.toggle()"
+        >
+          <svg viewBox="0 0 24 24" class="btn-icon"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" fill="currentColor"/></svg>
+          <span v-if="voiceFollow.phase.value === 'loading'" class="mic-progress">{{ Math.round(voiceFollow.progress.value) }}%</span>
         </button>
       </div>
     </div>
@@ -65,6 +91,7 @@ import { ref, watch, nextTick, computed } from 'vue'
 import ControlPanel from './components/ControlPanel.vue'
 import TeleprompterDisplay from './components/TeleprompterDisplay.vue'
 import { useWebSocket } from './composables/useWebSocket.js'
+import { useVoiceFollow } from './composables/useVoiceFollow.js'
 
 const text = ref('')
 const fontSize = ref(64)
@@ -176,7 +203,10 @@ function tokenizeText(value) {
       tokens.push({ text: ws, clean: '', br: false })
     } else {
       let word = ''
-      while (i < value.length && !/\s/.test(value[i]) && !/[\u4e00-\u9fff]/.test(value[i])) {
+      // 词段仅连续 ASCII 词字符（\w）：遇到全角标点、重音字母（é）等非 \w
+      // 字符即断词，落入下方单字符兜底（clean=''）。否则 Monday，today
+      // 会合并成不可匹配的长 token，识别侧 "monday" 永远无法命中。
+      while (i < value.length && /[\w]/.test(value[i])) {
         word += value[i]
         i++
       }
@@ -189,6 +219,60 @@ function tokenizeText(value) {
 }
 
 const tokens = computed(() => tokenizeText(text.value))
+
+// ── 语音跟随（design.md §6）：状态仅本地，不进 syncState/broadcastScripts（AC8）──
+const voiceFollow = useVoiceFollow()
+
+watch(tokens, (v) => voiceFollow.setTokens(v))
+
+// 提词模式 + 引擎 listening/ready 时接管滚动与高亮；error/off 保持 false → 回退时间滚动（AC5）
+const voiceActive = computed(() => {
+  if (mode.value !== 'prompting') return false
+  const p = voiceFollow.phase.value
+  return p === 'listening' || p === 'ready'
+})
+
+// 高亮通道（effectiveReadIndex = max 钩子）：未启用语音时恒为 0，与改动前行为一致。
+// 高亮与滚动目标均取 preview 层（最新鲜的语音位置估计，单调不回退）；
+// 确认层 matchedIndex 只作匹配基准与调试显示（prompter 三层位置分离）
+const voiceReadIndex = computed(() => {
+  if (!voiceActive.value) return 0
+  const idx = Math.max(voiceFollow.matchedIndex.value, voiceFollow.previewIndex.value)
+  return idx > 0 ? idx : 0
+})
+
+// 调试面板语音行：phase off 时为 null（Display 完全不渲染，零影响）
+const voiceDebugInfo = computed(() => {
+  if (voiceFollow.phase.value === 'off') return null
+  const isLocal = voiceFollow.engineMode.value === 'local'
+  return {
+    engine: voiceFollow.engineMode.value,
+    text: voiceFollow.lastRecognized.value,
+    matchedIndex: voiceFollow.matchedIndex.value,
+    previewIndex: voiceFollow.previewIndex.value,
+    followState: voiceFollow.followState.value,
+    followConfidence: voiceFollow.followConfidence.value != null ? voiceFollow.followConfidence.value.toFixed(2) : null,
+    micLevel: isLocal && voiceFollow.micLevel.value != null ? voiceFollow.micLevel.value.toFixed(2) : null
+  }
+})
+
+const micButtonTitle = computed(() => {
+  const p = voiceFollow.phase.value
+  if (p === 'loading') return `语音引擎加载中 ${Math.round(voiceFollow.progress.value)}%，点击取消`
+  if (p === 'listening') return '语音监听中，点击关闭语音跟随'
+  if (p === 'ready') return '语音已就绪，点击关闭语音跟随'
+  if (p === 'error') return `${voiceFollow.errorMessage.value || '语音跟随出错'}，点击重试`
+  return '开启语音跟随'
+})
+
+// 提词启停联动（startPrompting/stopPrompting 与主从同步切模式都经由 mode 变化）
+watch(mode, (m) => {
+  if (m === 'prompting') {
+    voiceFollow.beginPrompting()
+  } else {
+    voiceFollow.endPrompting()
+  }
+})
 
 function addScript() {
   editingScript.value = null
@@ -391,6 +475,44 @@ html, body, #app {
 
 .float-btn:active {
   background: rgba(74, 158, 255, 0.3);
+}
+
+/* 麦克风按钮四态：灰=off / 黄=loading(含进度%) / 蓝=ready·listening / 红=error */
+.mic-btn {
+  position: relative;
+}
+
+.mic-btn.mic-off {
+  color: #9ca3af;
+}
+
+.mic-btn.mic-loading {
+  color: #eab308;
+}
+
+.mic-btn.mic-ready,
+.mic-btn.mic-listening {
+  color: #4a9eff;
+}
+
+.mic-btn.mic-listening {
+  box-shadow: 0 0 12px rgba(74, 158, 255, 0.55);
+}
+
+.mic-btn.mic-error {
+  color: #f87171;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+}
+
+.mic-progress {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  line-height: 1;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .btn-icon {

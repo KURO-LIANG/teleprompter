@@ -1,0 +1,44 @@
+[
+ {
+  "name": "sherpa-onnx-asr.js",
+  "transferSize": 54167,
+  "encodedBodySize": 53867,
+  "duration": 1
+ },
+ {
+  "name": "sherpa-onnx-wasm-web.js",
+  "transferSize": 93339,
+  "encodedBodySize": 93039,
+  "duration": 2
+ },
+ {
+  "name": "sherpa-onnx-wasm-web.wasm",
+  "transferSize": 14861485,
+  "encodedBodySize": 14861185,
+  "duration": 31
+ },
+ {
+  "name": "encoder.int8.onnx",
+  "transferSize": 42981093,
+  "encodedBodySize": 42980793,
+  "duration": 60
+ },
+ {
+  "name": "decoder.int8.onnx",
+  "transferSize": 3487040,
+  "encodedBodySize": 3486740,
+  "duration": 5
+ },
+ {
+  "name": "joiner.int8.onnx",
+  "transferSize": 3228785,
+  "encodedBodySize": 3228485,
+  "duration": 4
+ },
+ {
+  "name": "tokens.txt",
+  "transferSize": 56617,
+  "encodedBodySize": 56317,
+  "duration": 1
+ }
+]

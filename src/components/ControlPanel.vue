@@ -72,6 +72,58 @@
       </div>
 
       <div class="control-group">
+        <div class="label-row">
+          <label class="control-label">语音跟随</label>
+          <label class="toggle-item">
+            <!-- Vue 3.5 下 checkbox + @click.prevent 会导致 :checked 补丁不渲染勾选，改用 @change（原生翻转先行，phase 补丁随后对齐） -->
+            <input
+              type="checkbox"
+              :checked="voicePhase !== 'off'"
+              @change="$emit('toggleVoiceFollow')"
+            />
+            <span>启用</span>
+          </label>
+        </div>
+        <div class="voice-engine-row">
+          <select
+            class="voice-engine-select"
+            :value="voiceEngine"
+            :disabled="voicePhase === 'loading'"
+            @change="$emit('setVoiceFollowEngine', $event.target.value)"
+          >
+            <option value="webspeech">浏览器识别（推荐，需联网）</option>
+            <option value="local">本地离线识别（47MB 模型）</option>
+          </select>
+        </div>
+        <div v-if="voiceMicDevices.length" class="voice-engine-row">
+          <select
+            class="voice-engine-select"
+            :value="voiceMicDeviceId"
+            @change="$emit('setVoiceMicDevice', $event.target.value)"
+          >
+            <option value="">收音设备：系统默认</option>
+            <option v-for="d in voiceMicDevices" :key="d.deviceId" :value="d.deviceId">{{ d.label }}</option>
+          </select>
+        </div>
+        <!-- 本地模型档位（4b 阶段）：仅本地引擎时显示；large 档为离线可选下载，
+             未下载时 worker initError 会提示先运行 scripts/fetch-model-large.sh -->
+        <div v-if="voiceEngine === 'local'" class="voice-engine-row">
+          <select
+            class="voice-engine-select"
+            :value="voiceModelTier"
+            :disabled="voicePhase === 'loading'"
+            @change="$emit('setVoiceModelTier', $event.target.value)"
+          >
+            <option value="small">本地模型：小（47MB，加载快）</option>
+            <option value="large">本地模型：大（190MB，更准，需先下载）</option>
+          </select>
+        </div>
+        <div class="voice-status" :class="{ active: voicePhase === 'listening', ready: voicePhase === 'ready', error: voicePhase === 'error' }">
+          {{ voiceStatusText }}
+        </div>
+      </div>
+
+      <div class="control-group">
         <label class="control-label">高亮样式</label>
         <div class="style-selector">
           <label class="style-option" :class="{ active: highlightStyle === 'green' }">
@@ -126,7 +178,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import ScriptList from './ScriptList.vue'
 import ScriptModal from './ScriptModal.vue'
 
@@ -144,10 +196,33 @@ const props = defineProps({
   activeScriptId: { type: String, default: null },
   modalVisible: { type: Boolean, default: false },
   editingScript: { type: Object, default: null },
-  highlightStyle: { type: String, default: 'green' }
+  highlightStyle: { type: String, default: 'green' },
+  voicePhase: { type: String, default: 'off' },
+  voiceProgress: { type: Number, default: 0 },
+  voiceError: { type: String, default: '' },
+  voiceEngine: { type: String, default: 'webspeech' },
+  voiceModelTier: { type: String, default: 'small' },
+  voiceMicDevices: { type: Array, default: () => [] },
+  voiceMicDeviceId: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom'])
+const emit = defineEmits(['update:text', 'update:fontSize', 'update:speed', 'update:isMirrored', 'update:greenText', 'start', 'claim', 'requestSync', 'update:highlightStyle', 'addScript', 'editScript', 'deleteScript', 'startScript', 'saveScript', 'closeModal', 'joinRoom', 'toggleVoiceFollow', 'setVoiceFollowEngine', 'setVoiceModelTier', 'setVoiceMicDevice'])
+
+// 语音跟随状态文案（R6：未启用 / 加载中 x% / 监听中 / 错误原因 + 重试提示）
+const voiceStatusText = computed(() => {
+  switch (props.voicePhase) {
+    case 'loading':
+      return `加载中 ${Math.round(props.voiceProgress)}%（再次点击可取消）`
+    case 'ready':
+      return '已就绪，进入提词自动开始监听'
+    case 'listening':
+      return '监听中'
+    case 'error':
+      return `${props.voiceError || '语音跟随出错'} · 点击开关重试`
+    default:
+      return '未启用'
+  }
+})
 
 const copied = ref(false)
 const joinCode = ref('')
@@ -319,6 +394,50 @@ function doJoin() {
   height: 18px;
   accent-color: #4a9eff;
   cursor: pointer;
+}
+
+.voice-engine-row {
+  margin-top: 8px;
+}
+
+.voice-engine-select {
+  width: 100%;
+  padding: 6px 8px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: #ccc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.voice-engine-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.voice-engine-select:focus {
+  outline: none;
+  border-color: #4a9eff;
+}
+
+.voice-status {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #888;
+  word-break: break-all;
+}
+
+.voice-status.ready {
+  color: #4a9eff;
+}
+
+.voice-status.active {
+  color: #4ade80;
+}
+
+.voice-status.error {
+  color: #f87171;
 }
 
 .control-actions {

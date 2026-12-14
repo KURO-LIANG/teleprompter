@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf8"><title>app worker repro</title></head><body>
+<pre id="log">start</pre>
+<script>
+(async () => {
+  const log = (s) => { const el = document.getElementById('log'); el.textContent += '\n' + s }
+  const mode = location.search.includes('nohot') ? 'nohot' : 'hot'
+  try {
+    const res = await fetch('/__test_speech.wav')
+    const raw = new Uint8Array(await res.arrayBuffer())
+    let pos = 12, pcm = null
+    while (pos + 8 <= raw.length) {
+      const cid = String.fromCharCode(raw[pos], raw[pos+1], raw[pos+2], raw[pos+3])
+      const size = (raw[pos+4] | (raw[pos+5]<<8) | (raw[pos+6]<<16) | (raw[pos+7]<<24)) >>> 0
+      if (cid === 'data') { pcm = raw.slice(pos+8, pos+8+size); break }
+      pos += 8 + size + (size % 2)
+    }
+    const n = Math.floor(pcm.length / 2)
+    const f32 = new Float32Array(n)
+    for (let i = 0; i < n; i++) f32[i] = ((((pcm[2*i+1] << 8) | pcm[2*i]) << 16) >> 16) / 32768
+    log('wav ' + n + ' 模式=' + mode)
+
+    const worker = new Worker('/asr-worker.js')
+    let started = false
+    let chunksSent = 0
+    const sendChunks = () => {
+      if (started) return
+      started = true
+      worker.postMessage({ type: 'start' })
+      let i = 0
+      const timer = setInterval(() => {
+        const off = i * 1600
+        if (off + 1600 > n) { clearInterval(timer); log('全部喂完 ' + chunksSent + ' 块'); return }
+        const chunk = f32.slice(off, off + 1600)
+        worker.postMessage({ type: 'pcm', data: chunk }, [chunk.buffer])
+        chunksSent++
+        i++
+      }, 100)
+    }
+    worker.onmessage = (e) => {
+      const m = e.data
+      if (!m || !m.type) return
+      if (m.type === 'ready') { log('ready'); sendChunks() }
+      else if (m.type === 'status') log('status ' + m.state)
+      else if (m.type === 'initError') log('INITERROR ' + m.message)
+      else if (m.type === 'partial') log('partial "' + (m.text || '').slice(0, 24) + '"')
+      else if (m.type === 'diag') log('diag ' + (m.info || '').slice(0, 60))
+    }
+    worker.onerror = (e) => log('WORKER ERROR: ' + (e.message || 'unknown'))
+    // 模拟 App 的双 init 序列
+    const hotwords = mode === 'hot' ? '小九今天 :1.5\n上完了厕所 :1.5\n狗粮和鲜食 :1.5' : ''
+    worker.postMessage({ type: 'init', tier: 'small', hotwords })
+    setTimeout(() => worker.postMessage({ type: 'init', tier: 'small', hotwords }), 200)
+  } catch (e) {
+    log('ERROR: ' + (e && (e.message || e)))
+  }
+})()
+</script>
+</body></html>

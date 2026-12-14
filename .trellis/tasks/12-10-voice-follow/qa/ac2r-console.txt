@@ -1,0 +1,15 @@
+[log] [qa-worker] ENDPOINT audio=2.70s text="" → reset
+[log] [qa-worker] audio=4.90s text="昨"
+[log] [qa-worker] audio=5.30s text="昨天"
+[log] [qa-worker] audio=5.90s text="昨天是"
+[log] [qa-worker] audio=6.20s text="昨天是 MON"
+[log] [qa-worker] audio=6.50s text="昨天是 MONDAY"
+[log] [qa-worker] audio=8.50s text="昨天是 MONDAY TODAY"
+[log] [qa-worker] audio=9.40s text="昨天是 MONDAY TODAY IS"
+[log] [qa-worker] audio=9.70s text="昨天是 MONDAY TODAY IS李"
+[log] [qa-worker] audio=10.10s text="昨天是 MONDAY TODAY IS李八"
+[log] [qa-worker] audio=10.40s text="昨天是 MONDAY TODAY IS李八二"
+[log] [qa-worker] ENDPOINT audio=12.30s text="昨天是 MONDAY TODAY IS李八二" → reset
+[log] [qa-worker] audio=13.60s text="星"
+[log] [qa-worker] ENDPOINT audio=15.50s text="星" → reset
+[log] [qa-worker] ENDPOINT audio=18.10s text="" → reset

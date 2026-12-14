@@ -1,0 +1,6 @@
+{"file": ".trellis/tasks/12-10-voice-follow/research.md", "reason": "选型依据：sherpa-onnx WASM 对比结论、模型大小、Safari 兼容矩阵、wasm 构建与自托管细节"}
+{"file": ".trellis/tasks/12-10-voice-follow/design.md", "reason": "技术设计：模块边界、Worker 协议、匹配算法参数、显示层改动点、风险与回退"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "改 TeleprompterDisplay/ControlPanel/App 需遵循的组件规范"}
+{"file": ".trellis/spec/frontend/hook-guidelines.md", "reason": "新增 useVoiceFollow/useAsrEngine/useAudioCapture 组合式函数需遵循的 hook 规范"}
+{"file": ".trellis/spec/frontend/directory-structure.md", "reason": "新增 utils/workers/public 文件的落位规范"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "voiceFollowEnabled 本地状态与 App.vue 状态联动需遵循的状态管理规范"}

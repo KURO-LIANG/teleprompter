@@ -1,0 +1,50 @@
+- generic [ref=e3]:
+  - generic [ref=e5]:
+    - generic [ref=e6]:
+      - heading "提词器控制台" [level=2] [ref=e7]
+      - generic [ref=e10]: 未连接
+    - generic [ref=e11]:
+      - generic [ref=e12]:
+        - generic [ref=e14]: 提词文案列表
+        - generic [ref=e16]: 等待主控端添加文案...
+      - generic [ref=e17]:
+        - generic [ref=e18]:
+          - generic [ref=e19]: 字号
+          - generic [ref=e20]: 64px
+        - slider [ref=e21]: "64"
+      - generic [ref=e22]:
+        - generic [ref=e23]:
+          - generic [ref=e24]: 滚动速度
+          - generic [ref=e25]: "5"
+        - slider [ref=e26]: "5"
+      - generic [ref=e27]:
+        - generic [ref=e28] [cursor=pointer]:
+          - checkbox "镜像模式" [ref=e29]
+          - generic [ref=e30]: 镜像模式
+        - generic [ref=e31] [cursor=pointer]:
+          - checkbox "绿色字体" [ref=e32]
+          - generic [ref=e33]: 绿色字体
+      - generic [ref=e34]:
+        - generic [ref=e35]:
+          - generic [ref=e36]: 语音跟随
+          - generic [ref=e37] [cursor=pointer]:
+            - checkbox "启用" [ref=e38]
+            - generic [ref=e39]: 启用
+        - combobox [ref=e41] [cursor=pointer]:
+          - option "浏览器识别（推荐，需联网）"
+          - option "本地离线识别（47MB 模型）" [selected]
+        - combobox [ref=e43] [cursor=pointer]:
+          - option "本地模型：小（47MB，加载快）" [selected]
+          - option "本地模型：大（190MB，更准，需先下载）"
+        - generic [ref=e44]: 未启用
+      - generic [ref=e45]:
+        - generic [ref=e46]: 高亮样式
+        - generic [ref=e47]:
+          - generic [ref=e49] [cursor=pointer]: 绿灯模式
+          - generic [ref=e51] [cursor=pointer]: 渐隐模式
+          - generic [ref=e53] [cursor=pointer]: 暗化模式
+          - generic [ref=e55] [cursor=pointer]: 无
+  - generic [ref=e57] [cursor=pointer]:
+    - generic:
+      - generic: ▶
+      - generic: 单击暂停 · 滑动调速 · 三连击调试

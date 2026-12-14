@@ -1,0 +1,76 @@
+{
+ "p1": [
+  {
+   "name": "sherpa-onnx-asr.js",
+   "transferSize": 54167,
+   "encodedBodySize": 53867
+  },
+  {
+   "name": "sherpa-onnx-wasm-web.js",
+   "transferSize": 93339,
+   "encodedBodySize": 93039
+  },
+  {
+   "name": "sherpa-onnx-wasm-web.wasm",
+   "transferSize": 14861485,
+   "encodedBodySize": 14861185
+  },
+  {
+   "name": "encoder.int8.onnx",
+   "transferSize": 42981093,
+   "encodedBodySize": 42980793
+  },
+  {
+   "name": "decoder.int8.onnx",
+   "transferSize": 3487040,
+   "encodedBodySize": 3486740
+  },
+  {
+   "name": "joiner.int8.onnx",
+   "transferSize": 3228785,
+   "encodedBodySize": 3228485
+  },
+  {
+   "name": "tokens.txt",
+   "transferSize": 56617,
+   "encodedBodySize": 56317
+  }
+ ],
+ "p2": [
+  {
+   "name": "sherpa-onnx-asr.js",
+   "transferSize": 0,
+   "encodedBodySize": 53867
+  },
+  {
+   "name": "sherpa-onnx-wasm-web.js",
+   "transferSize": 0,
+   "encodedBodySize": 93039
+  },
+  {
+   "name": "sherpa-onnx-wasm-web.wasm",
+   "transferSize": 0,
+   "encodedBodySize": 14861185
+  },
+  {
+   "name": "encoder.int8.onnx",
+   "transferSize": 0,
+   "encodedBodySize": 42980793
+  },
+  {
+   "name": "decoder.int8.onnx",
+   "transferSize": 0,
+   "encodedBodySize": 3486740
+  },
+  {
+   "name": "joiner.int8.onnx",
+   "transferSize": 0,
+   "encodedBodySize": 3228485
+  },
+  {
+   "name": "tokens.txt",
+   "transferSize": 0,
+   "encodedBodySize": 56317
+  }
+ ]
+}

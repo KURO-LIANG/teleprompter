@@ -1,0 +1,7 @@
+[   13374ms] [LOG] [AudioCapture] 收音模式: 原始（浏览器降噪/回声消除已关闭） {autoGainControl: false, channelCount: 2, deviceId: default, echoCancellation: false, groupId: 8c56cbf3c4d4ed79cc8d2a621c222c3883f70e46a8b394b9ad2b462d8539e9aa} @ http://localhost:3000/assets/index-DsdghYhZ.js:16
+[   17427ms] [LOG] [AudioCapture] 包络 0.0157 · 增益 x7.3 · 噪底 0.0005 · 有语音 @ http://localhost:3000/assets/index-DsdghYhZ.js:16
+[   21427ms] [LOG] [AudioCapture] 包络 0.0282 · 增益 x4.1 · 噪底 0.0005 · 有语音 @ http://localhost:3000/assets/index-DsdghYhZ.js:16
+[   25427ms] [LOG] [AudioCapture] 包络 0.0206 · 增益 x7.2 · 噪底 0.0005 · 有语音 @ http://localhost:3000/assets/index-DsdghYhZ.js:16
+[   28628ms] [LOG] [asr-worker 诊断] 心跳: 已收 100 块 PCM, 累计异常 0, 最近电平 0.007, 当前文本长 0 @ http://localhost:3000/assets/index-DsdghYhZ.js:16
+[   29427ms] [LOG] [AudioCapture] 包络 0.0046 · 增益 x23.8 · 噪底 0.0005 · 有语音 @ http://localhost:3000/assets/index-DsdghYhZ.js:16
+[   33427ms] [LOG] [AudioCapture] 包络 0.0025 · 增益 x24 · 噪底 0.0005 · 有语音 @ http://localhost:3000/assets/index-DsdghYhZ.js:16

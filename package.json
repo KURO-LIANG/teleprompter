@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"vite\" \"node server.js --dev\"",
+    "dev": "VITE_WS_PORT=3001 concurrently \"vite\" \"PORT=3001 node server.js --dev\"",
     "build": "vite build",
     "start": "node server.js"
   },
